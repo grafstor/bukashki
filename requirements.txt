@@ -1,5 +1,6 @@
 moderngl==5.12.0
 moderngl_window==3.0.0
 numba==0.60.0
-numpy==1.19.5
+numpy
 PyGLM==2.7.3
+imgui==2.0.0
