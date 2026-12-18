@@ -2,8 +2,8 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const {createHash}=require('node:crypto');
-const Life=require('./engine.js');
-const {create}=require('./kernel/bridge.js');
+const Life=require('../kernel/engine.js');
+const {create}=require('../kernel/bridge.js');
 const {World,EPOCH,lineages}=Life;
 const copy=w=>World.restore(JSON.parse(JSON.stringify(w.snapshot())));
 const digest=w=>createHash('sha256').update(JSON.stringify(w.snapshot())).digest('hex');
@@ -111,7 +111,7 @@ test('После очистки видов архив сохраняет бок�
   assert.throws(()=>World.restore(bad));
 });
 
-const shoals=require('./kernel/shoals.js');
+const shoals=require('../kernel/shoals.js');
 
 test('Открытый океан v6 воспроизводит полное состояние JS при паузах и после загрузки',()=>{
   const reference=new World('Прилив',{climate:true,mutation:85,food:37},168).run(17);
@@ -150,7 +150,7 @@ test('Ускоритель v6 не подменяет правила стары�
 
 test('Нативный v6 сохраняет порядок решений, укусов и смертей одного мира на нескольких потоках',t=>{
   if(process.platform!=='darwin')return t.skip('Параллельное ядро v6 использует libdispatch в macOS');
-  const native=require('./kernel/runtime.cjs').nativeRuntime(true);
+  const native=require('../kernel/runtime.cjs').nativeRuntime(true);
   if(!native)return t.skip('Для нативного ядра нужен совместимый Node');
   if(native!==require('node:fs').realpathSync(process.execPath)){
     // Some signed host runtimes cannot load local Node add-ons.

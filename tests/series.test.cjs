@@ -3,9 +3,9 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {setTimeout:delay}=require('node:timers/promises');
-const {createSeries}=require('./series-api.cjs');
-const {plan}=require('./selection.cjs');
-const Life=require('./engine.js');
+const {createSeries}=require('../server/series-api.cjs');
+const {plan,hash}=require('../cli/selection.cjs');
+const Life=require('../kernel/engine.js');
 
 function folder(t){
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'bukashki-series-'));
@@ -108,13 +108,19 @@ test('Один мир проходит отметку сравнения без 
   const meta=JSON.parse(get('review.json'));
   assert.ok(meta.compatible&&meta.done&&meta.cycle&&r.cycle);
   const job=JSON.parse(file('job')),cp=JSON.parse(file('checkpoint'));
+  // Saved runs use the original version key even after the engine moved.
+  assert.equal(job.versions['engine.js'],hash(require.resolve('../kernel/engine.js')));
+  for(const [,asset] of get('start').matchAll(/(?:src|href)="([^"]+)"/g)){
+    assert.equal(get(asset),fs.readFileSync(path.join(__dirname,'..',asset),'utf8'),asset);
+  }
+  assert.equal(get('engine.js'),get('kernel/engine.js'));
   assert.ok(job.cycle&&Math.abs(cp.resources.total-job.initialMinerals)<1e-7);
   assert.deepEqual(world.live.resources,cp.resources);
   assert.deepEqual(cp.resources,Life.mineralBudget(Life.World.restore(JSON.parse(file('final')))));
   assert.deepEqual(meta.frames.map(f=>f.key),['start','32','64','100','138','192','256','384','last']);
   assert.equal(get('frame-384.json'),file('384'));
   assert.equal(get('frame-last.json'),file('final'));
-  const R=require('./review-data.js'),rows=R.parse(get('history.csv'),meta.tick);
+  const R=require('../web/review-data.js'),rows=R.parse(get('history.csv'),meta.tick);
   assert.equal(rows.length,386);
   for(const f of meta.frames){
     const map=Life.World.restore(JSON.parse(get('frame-'+f.key+'.json')));

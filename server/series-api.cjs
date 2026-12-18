@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
-const {plan,execute,loadPlan,compatible}=require('./selection.cjs');
-const {worldFile}=require('./watch-run.cjs');
+const {plan,execute,loadPlan,compatible}=require('../cli/selection.cjs');
+const {worldFile}=require('../cli/watch-run.cjs');
 const read=f=>JSON.parse(fs.readFileSync(f,'utf8'));
 const valid=id=>typeof id==='string'&&/^(Series|Selection)-\d{2,9}$/.test(id);
 const final=s=>['done','extinct'].includes(s);

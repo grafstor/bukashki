@@ -1,8 +1,8 @@
 'use strict';
 // Each independent world lives in a separate process. IPC carries only
 // progress and occasional complete snapshots. No simulation runs in the UI.
-const Life=require('./engine.js');
-const {create,createNative}=require('./kernel/bridge.js');
+const Life=require('../kernel/engine.js');
+const {create,createNative}=require('../kernel/bridge.js');
 let stop=false;
 process.on('disconnect',()=>process.exit(0));
 process.once('message',async task=>{
@@ -15,7 +15,7 @@ process.once('message',async task=>{
     if(!w.ocean)throw Error('Для фонового расчёта нужен океан');
     task=null;
     const options={physics:physics==='auto'?undefined:physics==='parallel'};
-    const shoals=require('./kernel/shoals.js'),mobile=shoals.supports(w);
+    const shoals=require('../kernel/shoals.js'),mobile=shoals.supports(w);
     kernel=mobile?shoals.create(Life,w):w.ecology?{get alive(){return w.bugs.length>0},run:n=>w.run(n),sync(){},close(){},parallelPhysics:false}:
       engine==='native'?await createNative(Life,w,threads,options):await create(Life,w,threads,null,options);
     const start=performance.now(),from=w.tick;

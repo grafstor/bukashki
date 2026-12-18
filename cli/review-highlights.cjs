@@ -2,7 +2,7 @@
 // Recover missing turning points from a stopped run, one interval at a time.
 // The original checkpoints, journal and job metadata are never modified.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const {manifest,frame}=require('./review.cjs'),R=require('./review-data.js'),L=require('./engine.js');
+const {manifest,frame}=require('./review.cjs'),R=require('../web/review-data.js'),L=require('../kernel/engine.js');
 const {hash}=require('./selection.cjs');
 const digest=bytes=>require('node:crypto').createHash('sha256').update(bytes).digest('hex');
 function restoreHighlights(dir){
@@ -17,7 +17,7 @@ function restoreHighlights(dir){
   assert(cp.done||json('progress.json').state==='paused');
   assert.equal(digest(read(cp.name)),cp.sha256);
   for(const name of ['engine.js','kernel/shoals.js','kernel/shoals.node']){
-    assert.equal(hash(path.join(__dirname,name)),job.versions[name],name);
+    assert.equal(hash(path.join(__dirname,'../kernel',path.basename(name))),job.versions[name],name);
   }
   const bytes=read('history.csv');
   assert.equal(bytes.length,cp.csvBytes);
@@ -26,7 +26,7 @@ function restoreHighlights(dir){
   const byIndex=new Map(frames.map(f=>[f.i,f]));
   const targets=R.highlights(rows,frames).filter(c=>!byIndex.has(c.i));
   const starts=new Set(targets.map(c=>c.before));
-  const kernel=require('./kernel/shoals.js');
+  const kernel=require('../kernel/shoals.js');
   let saved=0;
   for(const lo of starts){
     const group=targets.filter(c=>c.before===lo),hi=group[0].after;

@@ -2,7 +2,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const {World,EPOCH,DAY,daylight,Random,build,mutate,located,indexRocks,index,wrap,clearBody,solid,
-  regions,CORE,EYE,LEAF,FANG,FIN,SHELL,FOOD,STONE,BRAIN,R,energyBudget}=require('./engine.js');
+  regions,CORE,EYE,LEAF,FANG,FIN,SHELL,FOOD,STONE,BRAIN,R,energyBudget}=require('../kernel/engine.js');
 
 function tank(){
   const w=new World('Тест',{ocean:true,dayCycle:false,currents:false,food:0},0);

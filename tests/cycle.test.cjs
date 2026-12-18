@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const L=require('./engine.js');
+const L=require('../kernel/engine.js');
 const {World,EPOCH,mineralBudget}=L;
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-8, a+' ≠ '+b);
 const fresh=(cfg={},count)=>new World('Прилив',{climate:true,...cfg},count);

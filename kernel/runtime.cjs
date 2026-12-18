@@ -15,7 +15,7 @@ function nativeRuntime(shoals=false){
   for(const exe of new Set(candidates.filter(Boolean))){
     if(!fs.existsSync(exe))continue;
     const test=spawnSync(resolve(exe),['-e',`
-      const L=require('../engine.js'),{createNative}=require('./bridge.js');
+      const L=require('./engine.js'),{createNative}=require('./bridge.js');
       (async()=>{
         const a=new L.World('Проверка',{ocean:true,climate:${!!shoals}},${shoals&&process.platform==='darwin'?288:32});
         const b=L.World.restore(structuredClone(a.snapshot()));

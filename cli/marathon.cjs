@@ -46,7 +46,8 @@ async function main(){
     // A paused cycle world keeps all three original digests on resume.
     const oldCycle=args['cycle-v6']||meta?.versions?.['engine.js']==='ccc687c0bbcdf759fbb5102778bac68a29264e1598b508a74bfbbf13f9f6460a';
     assert.ok(!args['high-power']||(args.fresh&&!args['fixed-v6']&&!oldCycle));
-    const files=climate?{'engine.js':args['fixed-v6']?'kernel/engine-v6-fixed.js':oldCycle?'kernel/v6-cycle/engine.js':'engine.js'}:{'engine.js':pinned?'kernel/engine-v4.js':'engine.js',
+    // Keep the original manifest keys so existing checkpoints still validate.
+    const files=climate?{'engine.js':args['fixed-v6']?'kernel/engine-v6-fixed.js':oldCycle?'kernel/v6-cycle/engine.js':'kernel/engine.js'}:{'engine.js':pinned?'kernel/engine-v4.js':'kernel/engine.js',
       'kernel/bridge.js':pinned?'kernel/bridge-v4.js':'kernel/bridge.js','kernel/ocean.node':'kernel/ocean.node'};
     // A resumed world keeps the backend recorded at creation, including
     // older jobs whose manifest only contains the JS reference engine.
@@ -59,9 +60,9 @@ async function main(){
       const binary=native?'kernel/shoals.node':'kernel/shoals.wasm';
       files[binary]=oldCycle?'kernel/v6-cycle/'+path.basename(binary):binary;
     }
-    const versions=Object.fromEntries(Object.entries(files).map(([k,f])=>[k,hash(fs.readFileSync(path.join(__dirname,f)))]));
+    const versions=Object.fromEntries(Object.entries(files).map(([k,f])=>[k,hash(fs.readFileSync(path.join(__dirname,'..',f)))]));
     if(meta)assert.deepEqual(versions,meta.versions);
-    const L=require('./'+files['engine.js']);
+    const L=require('../'+files['engine.js']);
     if(starting){
       assert.ok(!fs.existsSync(file('job.json')),'Этот прогон уже существует. Для продолжения оставьте только --dir и --threads');
       if(climate)fresh=new L.World(args.seed??'Прилив',{scale:Number(args.scale??2),climate:true,highPower:!!args['high-power'],
@@ -83,7 +84,7 @@ async function main(){
     }
     if(pauseAt!==Infinity)assert.ok(climate&&pauseAt<meta.target);
     const w=fresh??L.World.restore(JSON.parse(src));
-    assert.ok(climate?w.climate:!w.ecology,'Для снимков экосистемы используйте run.cjs --engine js');
+    assert.ok(climate?w.climate:!w.ecology,'Для снимков экосистемы используйте cli/run.cjs --engine js');
     if(!fresh)assert.equal(hash(JSON.stringify(w.snapshot())),hash(src));
     assert.ok(w.ocean&&w.bugs.length>0);
     if(starting){
@@ -95,8 +96,8 @@ async function main(){
     }
     const started=performance.now(),from=w.tick;
     const initialPopulation=w.bugs.length-w.stats.born+w.stats.deaths;
-    kernel=accelerated?require('./'+files['kernel/shoals.js']).create(L,w,null,native,threads):climate?{get alive(){return w.bugs.length>0},run:n=>w.run(n),sync(){},close(){},parallelPhysics:false}:
-      await require('./'+files['kernel/bridge.js']).createNative(L,w,threads);
+    kernel=accelerated?require('../'+files['kernel/shoals.js']).create(L,w,null,native,threads):climate?{get alive(){return w.bugs.length>0},run:n=>w.run(n),sync(){},close(){},parallelPhysics:false}:
+      await require('../'+files['kernel/bridge.js']).createNative(L,w,threads);
     // Keep early losses and later rebounds browsable, with sparser maps for
     // longer runs. Only serialise state, never render the world here.
     function landmark(){

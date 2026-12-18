@@ -2,8 +2,8 @@
 const {fork}=require('node:child_process');
 const {join}=require('node:path');
 const {randomUUID}=require('node:crypto');
-const {nativeRuntime}=require('./kernel/runtime.cjs');
-const Life=require('./engine.js');
+const {nativeRuntime}=require('../kernel/runtime.cjs');
+const Life=require('../kernel/engine.js');
 const active=job=>['starting','running','stopping'].includes(job.state);
 const check=(condition,message)=>{if(!condition)throw Error(message)};
 function createLab(){

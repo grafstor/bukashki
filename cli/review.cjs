@@ -5,7 +5,7 @@ const fs=require('node:fs'),path=require('node:path'),zlib=require('node:zlib');
 const hash=b=>require('node:crypto').createHash('sha256').update(b).digest('hex');
 const read=(dir,file)=>fs.readFileSync(path.join(dir,file));
 const json=(dir,file)=>JSON.parse(read(dir,file));
-const engine=()=>hash(read(__dirname,'engine.js'));
+const engine=()=>hash(read(__dirname,'../kernel/engine.js'));
 // Current restore keeps the metabolic constants of pre-rebalance shoals.
 const legacyShoals='dc23cae4893f7e23b092ab1b071879f4aa44a8ea3fbc56f65b6bd9f1c6e969ce';
 const sharedGut='ec1b1d827fe9e6a6a93be30b53549766e0397efdf6e3f11e5347744fbf3a5a61';
@@ -34,7 +34,7 @@ function manifest(dir){
   if(cp.done||!frames.has(cp.tick))add(cp.tick,'last',cp.done?'final':'last');
   return {seed:job.seed,scale:job.scale,state:status.state,done:cp.done,tick:cp.tick,
     cycle:job.cycle===true,highPower:job.highPower===true,
-    compatible:[engine(),legacyShoals,firstBalance,sharedGut,hash(read(__dirname,'kernel/v6-cycle/engine.js'))].includes(job.versions['engine.js']),frames:[...frames.values()].sort((a,b)=>a.tick-b.tick)};
+    compatible:[engine(),legacyShoals,firstBalance,sharedGut,hash(read(__dirname,'../kernel/v6-cycle/engine.js'))].includes(job.versions['engine.js']),frames:[...frames.values()].sort((a,b)=>a.tick-b.tick)};
 }
 function frame(dir,key){
   if(key==='start')return read(dir,'initial.json');
@@ -59,7 +59,7 @@ module.exports={manifest,frame};
 // prior checkpoints, every CSV row and the exact final digest must match.
 // Never overwrite a run, its milestones or a published cache.
 if(require.main===module){
-  const assert=require('node:assert/strict'),R=require('./review-data.js'),L=require('./engine.js');
+  const assert=require('node:assert/strict'),R=require('../web/review-data.js'),L=require('../kernel/engine.js');
   const dir=path.resolve(process.argv[2]),root=path.dirname(path.dirname(dir));
   const idle=()=>assert.ok(!fs.existsSync(path.join(root,'.series.pid'))&&!fs.existsSync(path.join(dir,'running.pid')),'Идёт расчёт');
   idle();
@@ -73,7 +73,7 @@ if(require.main===module){
   for(let i=stride;i<rows.length;i+=stride)targets.add(rows[i].tick);
   const known=new Map(info.frames.map(f=>[f.tick,f.key]));
   const start=frame(dir,'start');assert.equal(hash(start),job.source);
-  const w=L.World.restore(JSON.parse(start)),K=require('./kernel/shoals.js');
+  const w=L.World.restore(JSON.parse(start)),K=require('../kernel/shoals.js');
   assert.ok(K.supports(w));
   const kernel=K.create(L,w,null,process.argv[3]==='--native');
   const cache={source:job.source,sha256:cp.sha256,ticks:[],hashes:{}};

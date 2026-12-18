@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const L=require('./engine.js');
+const L=require('../kernel/engine.js');
 const {EPOCH,YEAR,QUARTER,World,BRAIN,CORE,LEAF,FIN,SHELL,MOUTH}=L;
 const snapshot=w=>JSON.stringify(w.snapshot());
 const clone=w=>World.restore(JSON.parse(snapshot(w)));
@@ -162,7 +162,7 @@ test('Повреждённые состояния среды и родства �
   }
 });
 test('Продолжение мира v6 одним фоновым процессом совпадает с обычным расчётом',async t=>{
-  const lab=require('./lab.cjs').createLab();
+  const lab=require('../server/lab.cjs').createLab();
   t.after(()=>lab.close());
   const w=new World('Берег',{climate:true,reproduction:'cross'},58).run(EPOCH);
   lab.command('start',{snapshot:JSON.parse(snapshot(w)),engine:'auto',threads:1,epochs:3});

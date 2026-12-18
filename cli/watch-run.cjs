@@ -3,10 +3,11 @@
 // Loopback, read-only view over atomic checkpoints. A browser never gets
 // to choose a path, signal the simulation or write the live experiment.
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http');
-const project=name=>fs.readFileSync(path.join(__dirname,name));
+const project=name=>fs.readFileSync(path.join(__dirname,'..',name));
 const review=require('./review.cjs');
-const assets=new Set(['review.css','review.js','review-data.js','review-worker.js','style.css','engine.js','view.js','app.js','logo.svg',
-  'kernel/ocean.wasm','kernel/parallel.wasm','kernel/bridge.js','kernel/shoals.js','kernel/shoals.wasm']);
+const {worldAssets}=require('../server/assets.cjs');
+const assets=new Map(worldAssets);
+for(const name of ['review.css','review.js','review-data.js','review-worker.js'])assets.set(name,'web/'+name);
 const types={js:'text/javascript',css:'text/css',svg:'image/svg+xml',wasm:'application/wasm',json:'application/json',csv:'text/csv'};
 function snapshot(read){
   const {name}=JSON.parse(read('checkpoint.json'));
@@ -16,9 +17,9 @@ function snapshot(read){
 function worldFile(dir,key,back=''){
   const read=name=>fs.readFileSync(path.join(dir,name));
   let bytes,type=types[key.split('.').at(-1)];
-  if(assets.has(key))bytes=project(key);
+  if(assets.has(key))bytes=project(assets.get(key));
   else if(key==='history'){
-    bytes=project('review.html');type='text/html';
+    bytes=project('web/review.html');type='text/html';
   }else if(key==='review.json'){
     bytes=Buffer.from(JSON.stringify(review.manifest(dir)));
   }else if(/^frame-[a-z0-9-]+\.json$/.test(key)){
@@ -57,7 +58,7 @@ const server=http.createServer((req,res)=>{
   let bytes,type=types[key.split('.').at(-1)];
   try{
     if(series&&!member){
-      if(!key||key==='index.html'){bytes=project('selection.html');type='text/html';}
+      if(!key||key==='index.html'){bytes=project('web/selection.html');type='text/html';}
       else if(key==='series.json'){
         const data=JSON.parse(read('series.json'));
         for(const entry of data.worlds){
@@ -69,7 +70,7 @@ const server=http.createServer((req,res)=>{
           }
         }
         bytes=Buffer.from(JSON.stringify(data));
-      }else if(key==='logo.svg')bytes=project(key);
+      }else if(key==='logo.svg')bytes=project(assets.get(key));
       else throw Error('Unknown file');
      }else ({bytes,type}=worldFile(path.join(dir,member?member[1]:''),key));
   }catch{return res.writeHead(404).end()}

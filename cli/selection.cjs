@@ -4,14 +4,14 @@
 // that comparison separate from each population's subsequent history.
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const {fork}=require('node:child_process'),assert=require('node:assert/strict');
-const L=require('./engine.js');
+const L=require('../kernel/engine.js');
 const seeds=['Прилив','Отмель','Риф','Лагуна','Залив','Устье','Дельта','Течение','Архипелаг','Атолл'];
 const hash=f=>crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
-const engine=path.join(__dirname,'engine.js');
+const engine=require.resolve('../kernel/engine.js');
 // A paused panel series must finish on the exact same engine, including
 // worlds still in its queue. A new series always uses the current engine.
-const fixed=path.join(__dirname,'kernel/engine-v6-fixed.js');
-const cycleEngine=path.join(__dirname,'kernel/v6-cycle/engine.js');
+const fixed=path.join(__dirname,'../kernel/engine-v6-fixed.js');
+const cycleEngine=path.join(__dirname,'../kernel/v6-cycle/engine.js');
 function compatible(version){
   return version===hash(engine)||version===hash(fixed)||version===hash(cycleEngine);
 }
@@ -88,7 +88,7 @@ function execute(root,data,{signal,checkSpace}={}){
     const flags=['--dir',dir];
     if(data.engine===hash(fixed))flags.push('--fixed-v6');
     if(data.engine===hash(cycleEngine))flags.push('--cycle-v6');
-    const native=data.roaming&&require('./kernel/runtime.cjs').nativeRuntime(true);
+    const native=data.roaming&&require('../kernel/runtime.cjs').nativeRuntime(true);
     if(native)flags.push('--v6-native');
     if(!fs.existsSync(cp)){
       assert.ok(compare&&!fs.existsSync(path.join(dir,'job.json')),'Нет контрольной точки');

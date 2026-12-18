@@ -1,7 +1,7 @@
 'use strict';
 // Direct effect on the last recorded command. The controller has overwritten
 // its old hidden state, so hold the *post-update* hidden vector fixed here.
-const {BRAIN,LOCAL,EYE,throttle,EPOCH}=require('./engine.js');
+const {BRAIN,LOCAL,EYE,throttle,EPOCH}=require('../kernel/engine.js');
 const {HIDDEN,WIDTH,UNIT,ACTIONS,BIAS}=BRAIN;
 
 function commands(b,mask){

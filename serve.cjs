@@ -5,12 +5,12 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const types={'js':'text/javascript','css':'text/css','svg':'image/svg+xml','wasm':'application/wasm',
   'html':'text/html','gif':'image/gif','png':'image/png'};
-const assets=new Set(['style.css','engine.js','view.js','app.js','logo.svg','series.js','series.css',
-  'kernel/ocean.wasm','kernel/parallel.wasm','kernel/bridge.js','kernel/shoals.js','kernel/shoals.wasm']);
+const {worldAssets}=require('./server/assets.cjs');
+const assets=new Map([...worldAssets,['series.js','web/series.js'],['series.css','web/series.css']]);
 const read=name=>fs.readFileSync(path.join(__dirname,name));
 const climates=new Map([['monsoon',200584],['famine',200726],['recovery',200776],['survivors',200968]]);
 let lab;
-const series=require('./series-api.cjs').createSeries(process.env.BUKASHKI_RUNS||path.join(__dirname,'runs'));
+const series=require('./server/series-api.cjs').createSeries(process.env.BUKASHKI_RUNS||path.join(__dirname,'runs'));
 const sameOrigin=req=>req.headers.origin==='http://'+req.headers.host&&
   req.headers['x-bukashki']==='1'&&req.headers['content-type']==='application/json';
 const server=http.createServer(async(req,res)=>{
@@ -42,7 +42,7 @@ const server=http.createServer(async(req,res)=>{
     return;
   }
   if(key==='lab'||key.startsWith('lab/')){
-    lab??=require('./lab.cjs').createLab();
+    lab??=require('./server/lab.cjs').createLab();
     res.setHeader('Cache-Control','no-store');
     res.setHeader('Cross-Origin-Resource-Policy','same-origin');
     res.setHeader('Content-Type','application/json; charset=utf-8');
@@ -80,7 +80,7 @@ const server=http.createServer(async(req,res)=>{
       const file=key==='story/'?'story/index.html':key;
       bytes=read(file);type=types[path.extname(file).slice(1)];
     }
-    else if(key==='series'||key==='series/'){bytes=read('series.html');type='text/html';}
+    else if(key==='series'||key==='series/'){bytes=read('web/series.html');type='text/html';}
     else if(['','index.html','500','3000','balance','ecosystem'].includes(key)||climates.has(key)||key.startsWith('world-')){
       let tag='<meta id="kernel-url" name="application-name" content="Букашки"><meta id="lab-api" name="lab" content="local"><meta id="series-api" name="series" content="">';
       if(key.startsWith('world-')){
@@ -94,14 +94,14 @@ const server=http.createServer(async(req,res)=>{
       }
       if(key==='500'||key==='3000'||key==='balance'){
         const file=key==='balance'?'Прилив-баланс-3000.html':'Прилив-'+key+'.html';
-        const data=read(file).toString().match(/<script id="initial" type="application\/json">(.*?)<\/script>/);
+        const data=read('archives/'+file).toString().match(/<script id="initial" type="application\/json">(.*?)<\/script>/);
         if(!data)throw Error('Missing world');
         tag+=data[0];
       }
       bytes=Buffer.from(read('index.html').toString().replace('</head>',()=>tag+'</head>'));
       type='text/html';
     }else if(assets.has(key)){
-      bytes=read(key);type=types[key.split('.').at(-1)];
+      bytes=read(assets.get(key));type=types[key.split('.').at(-1)];
     }else throw Error('Unknown file');
   }catch{res.writeHead(404);res.end();return}
   res.writeHead(200,{'Content-Type':type+(type.startsWith('text/')?'; charset=utf-8':''),

@@ -2,8 +2,8 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const {setTimeout:delay}=require('node:timers/promises');
-const Life=require('./engine.js');
-const {createLab}=require('./lab.cjs');
+const Life=require('../kernel/engine.js');
+const {createLab}=require('../server/lab.cjs');
 async function waitFor(lab,check){
   for(let i=0;i<600;i++){
     const jobs=lab.status().jobs;

@@ -2,7 +2,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const {Random,World,EPOCH,W,H,R,MAX_CELLS,CORE,PHOTO,FORAGER,HUNTER,LEAF,FANG,MOUTH,
-  connected,adjacent,build,founder,mutate,located,light,BRAIN,throttle,probe,reactions,index}=require('./engine.js');
+  connected,adjacent,build,founder,mutate,located,light,BRAIN,throttle,probe,reactions,index}=require('../kernel/engine.js');
 
 const {HIDDEN,BIAS,WIDTH,MEMORY,UNIT}=BRAIN;
 const outputWeight=(i,input=BIAS)=>(HIDDEN+i)*WIDTH+input;
@@ -220,7 +220,7 @@ test('Расширение не копирует популяцию и сохр�
   assert.throws(()=>expanded.expand(3));
 });
 test('Старое сохранение Лагуны открывается без изменений, результат не зависит от размера шага прогона',()=>{
-  const src=require('node:fs').readFileSync(require('node:path').join(__dirname,'Лагуна-10000.html'),'utf8');
+  const src=require('node:fs').readFileSync(require('node:path').join(__dirname,'fixtures/Лагуна-10000.html'),'utf8');
   const json=src.split('<script id="initial" type="application/json">')[1].split('</script>')[0];
   const world=World.restore(JSON.parse(json));
   assert.equal(world.epoch,10000);

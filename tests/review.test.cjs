@@ -1,8 +1,8 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const R=require('./review-data.js');
-const {worldFile}=require('./watch-run.cjs');
+const R=require('../web/review-data.js');
+const {worldFile}=require('../cli/watch-run.cjs');
 const header='epoch,total,photos,foragers,hunters,species,sighted,gen,ever,born,deaths,kills,mutations,crosses,outcrosses,divisions,famine\n';
 const journal=header+[
   '0,5,0,4,1,2,4,1,2,0,0,0,0,0,0,0,0',
@@ -38,7 +38,7 @@ test('Запросы карт не открывают произвольные �
   assert.equal(worldFile(__dirname,'review-worker.js').type,'text/javascript');
 });
 test('Влияние зрения на последний поворот измеряется без изменения памяти или мира',()=>{
-  const {measure}=require('./vision-check.cjs'),{BRAIN,LOCAL,EYE}=require('./engine.js');
+  const {measure}=require('../cli/vision-check.cjs'),{BRAIN,LOCAL,EYE}=require('../kernel/engine.js');
   const {UNIT,WIDTH,HIDDEN,BIAS,WEIGHTS}=BRAIN;
   const signals=Array(WIDTH).fill(0),brain=Array(WEIGHTS).fill(0);
   const local=Array(LOCAL.length).fill(0),senses=Array((HIDDEN+BRAIN.ACTIONS.length)*LOCAL.length).fill(0);
@@ -93,7 +93,7 @@ test('Рекорды одного снимка учитывают возраст
 });
 
 test('Камера выбирает реальные укус, добычу, потомка и кормление. Наблюдение не меняет мир',()=>{
-  const L=require('./engine.js');
+  const L=require('../kernel/engine.js');
   const w=new L.World('Прилив',{climate:true,highPower:true,food:18});
   const base=structuredClone(w.snapshot());
   const plain=L.World.restore(structuredClone(base)).run(L.EPOCH);
@@ -125,11 +125,11 @@ test('Камера выбирает реальные укус, добычу, п�
 });
 
 test('Для пустого эпизода нет выдуманных участников',()=>{
-  assert.deepEqual(R.scenes({list:[]},'hunters',require('./engine.js')),[]);
+  assert.deepEqual(R.scenes({list:[]},'hunters',require('../kernel/engine.js')),[]);
 });
 
 test('Сцена сохраняет одну цепь победителей, ранение той же пары и родство на границе карты',()=>{
-  const L=require('./engine.js');
+  const L=require('../kernel/engine.js');
   const hit=(tick,id,prey,x)=>({tick,actor:{id,sp:8},victim:{id:prey,sp:8},x,y:200});
   const report={W:1000,H:1000,duration:192,list:[],
     battles:[hit(18,1,2,996),hit(27,8,7,990),hit(89,3,1,9),hit(125,4,3,24),hit(147,5,4,11)],
@@ -149,7 +149,7 @@ test('Сцена сохраняет одну цепь победителей, р
 });
 
 test('Каждая промежуточная эпоха проверяется, включая проигранные схватки. Снимок воспроизводим',()=>{
-  const L=require('./engine.js'),w=new L.World('Прилив',{climate:true,highPower:true,food:18});
+  const L=require('../kernel/engine.js'),w=new L.World('Прилив',{climate:true,highPower:true,food:18});
   const original=structuredClone(w.snapshot()),copy=()=>L.World.restore(structuredClone(original));
   const rows=Array.from({length:4},()=>{
     w.run(L.EPOCH);
@@ -169,7 +169,7 @@ test('Каждая промежуточная эпоха проверяется,
 });
 
 test('История собирателя показывает несколько рождений у одного родителя',()=>{
-  const L=require('./engine.js'),actor={id:9},meal={actor,tick:12,energy:100,bites:[{tick:12,gain:56},{tick:63,gain:44}]};
+  const L=require('../kernel/engine.js'),actor={id:9},meal={actor,tick:12,energy:100,bites:[{tick:12,gain:56},{tick:63,gain:44}]};
   const report={list:[meal],battles:[],duration:96,
     children:new Map([[9,[{tick:32,id:10},{tick:90,id:15}]],[8,[{tick:65,id:14}]]])};
   const [story]=R.sequences(report,'foragers',L);

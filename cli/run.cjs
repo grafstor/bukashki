@@ -3,7 +3,7 @@
 const fs=require('node:fs');
 const {join}=require('node:path');
 const {parseArgs}=require('node:util');
-const {World,EPOCH,BIOMES,regions}=require('./engine.js');
+const {World,EPOCH,BIOMES,regions}=require('../kernel/engine.js');
 async function main(){
 const {values:args}=parseArgs({options:{
   physics:{type:'string'},engine:{type:'string'},threads:{type:'string'},adapt:{type:'boolean'},
@@ -22,22 +22,22 @@ if(count!==undefined&&(args.load||!Number.isInteger(count)||count<=0))throw Erro
 let w=args.load?World.restore(JSON.parse(fs.readFileSync(args.load,'utf8'))):new World(args.seed,{scale:Number(args.scale??1),neural:args.controller!=='classic',ocean:(args.controller??'ocean').startsWith('ocean'),balanced:args.controller!=='ocean-v3',ecology:['ocean-v5','ocean-v6'].includes(args.controller),climate:args.controller==='ocean-v6'},count);
 if(args.adapt){
   if(!args.load)throw Error('Для --adapt укажите --load со снимком v4');
-  w=require('./engine.js').adapt(w);
+  w=require('../kernel/engine.js').adapt(w);
 }
-if(args.climate)w=require('./engine.js').climatize(w);
+if(args.climate)w=require('../kernel/engine.js').climatize(w);
 if(args.reproduction!==undefined){
-  if(!w.climate||!require('./engine.js').MODES.includes(args.reproduction))
+  if(!w.climate||!require('../kernel/engine.js').MODES.includes(args.reproduction))
     throw Error('Для v6 выберите --reproduction mixed, cross или divide');
   w.settings.reproduction=args.reproduction;
 }
 if(args.expand)w=w.expand(Number(args.expand));
 let mode=args.engine??(w.ocean?'auto':'js');
-const shoals=require('./kernel/shoals.js'),mobile=shoals.supports(w);
+const shoals=require('../kernel/shoals.js'),mobile=shoals.supports(w);
 if(w.ecology&&!mobile&&mode==='auto')mode='js';
 if(w.ecology&&!mobile&&mode!=='js')throw Error('Для этой среды используйте --engine js');
 if(!['auto','serial','parallel'].includes(args.physics??'auto'))throw Error('Выберите --physics auto, serial или parallel');
 if(mode==='auto'||mode==='native'){
-  const exe=w.ocean&&epochs?require('./kernel/runtime.cjs').nativeRuntime(!!mobile):null;
+  const exe=w.ocean&&epochs?require('../kernel/runtime.cjs').nativeRuntime(!!mobile):null;
   if(mode==='native'&&!exe&&epochs)throw Error('Нет совместимого нативного ядра. Выполните sh kernel/build-native.sh или выберите --engine rust');
   if(exe&&exe!==process.execPath){
     const child=require('node:child_process').spawnSync(exe,process.argv.slice(1),{stdio:'inherit'});
@@ -58,7 +58,7 @@ function summary(){
 if(args.biomes&&!w.ocean)throw Error('Для статистики по биомам нужен океан');
 const opts={physics:args.physics==='parallel'?true:args.physics==='serial'?false:undefined};
 if(opts.physics&&(threads===1||mode==='js'))throw Error('Для параллельной физики нужно от двух потоков Rust');
-const engine=require('./kernel/bridge.js'),Life=require('./engine.js');
+const engine=require('../kernel/bridge.js'),Life=require('../kernel/engine.js');
 const fast=!epochs||mode==='js'?null:mobile?shoals.create(Life,w,null,mode==='native'):mode==='native'?await engine.createNative(Life,w,threads,opts):await engine.create(Life,w,threads,null,opts);
 try{
 const csv=args.csv?fs.openSync(args.csv,'wx'):null;
@@ -92,16 +92,16 @@ console.log(w.stats);
 const serialized=JSON.stringify(w.snapshot());
 if(args.out)fs.writeFileSync(args.out,serialized,{flag:'wx'});
 if(args.html){
-  const read=name=>fs.readFileSync(join(__dirname,name),'utf8');
-  const logo='data:image/svg+xml;base64,'+Buffer.from(read('logo.svg')).toString('base64');
+  const read=name=>fs.readFileSync(join(__dirname,'..',name),'utf8');
+  const logo='data:image/svg+xml;base64,'+Buffer.from(read('web/logo.svg')).toString('base64');
   const kernel=w.ocean?['ocean','shoals'].map((name,i)=>
     '<script id="'+(i?'shoals':'rust')+'-bridge" type="text/plain">'+read('kernel/'+(i?'shoals':'bridge')+'.js')+'</script>'+
-    '<script id="'+(i?'shoals':'rust')+'-wasm" type="text/plain">'+fs.readFileSync(join(__dirname,'kernel/'+name+'.wasm')).toString('base64')+'</script>').join(''):'';
-  const output=read('index.html').replaceAll('logo.svg',logo)
-    .replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+read('style.css')+'</style>')
+    '<script id="'+(i?'shoals':'rust')+'-wasm" type="text/plain">'+fs.readFileSync(join(__dirname,'..','kernel/'+name+'.wasm')).toString('base64')+'</script>').join(''):'';
+  const output=read('index.html').replaceAll('web/logo.svg',logo)
+    .replace('<link rel="stylesheet" href="web/style.css">',()=>'<style>'+read('web/style.css')+'</style>')
     .replace(/<script defer src="[^"]+"><\/script>/g,'')
     .replace('</body>',()=>kernel+'<script id="initial" type="application/json">'+serialized.replaceAll('<','\\u003c')+'</script>\n'+
-      ['engine.js','view.js','app.js'].map(name=>'<script>\n'+read(name)+'\n</script>').join('\n')+'\n</body>');
+      ['kernel/engine.js','web/view.js','web/app.js'].map(name=>'<script>\n'+read(name)+'\n</script>').join('\n')+'\n</body>');
   fs.writeFileSync(args.html,output,{flag:'wx'});
 }
 }finally{fast?.close()}

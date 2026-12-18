@@ -208,6 +208,7 @@ __marimo__/
 
 # Local simulations, exports and working files
 /runs/
+/archives/
 /work/
 /outputs/
 /AGENTS.md
@@ -220,7 +221,5 @@ node_modules/
 *.node.[0-9]*
 /*.csv
 /Лагуна-*
-# Legacy save used by engine.test.cjs
-!/Лагуна-10000.html
 /Архипелаг.html
 /Прилив-*

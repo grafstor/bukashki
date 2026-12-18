@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const L=require('./engine.js');
+const L=require('../kernel/engine.js');
 const {World,EPOCH,CORE,LEAF,FIN,FANG,SHELL,EYE,MOUTH,BRAIN,index}=L;
 const save=w=>JSON.stringify(w.snapshot());
 function pool(options={}){
@@ -86,7 +86,7 @@ test('Местное течение поступает в нейросеть ч�
   w.step();assert.equal(b.mind.local[2],.8);assert.ok(b.mind.output[0]>.8);
 });
 test('Старое ядро и нынешний режим v4 совпадают, перенос не меняет исходный мир',()=>{
-  const original=require('./kernel/engine-v4.js');
+  const original=require('../kernel/engine-v4.js');
   const a=new original.World('Волна',{ocean:true},80).run(147);
   const b=new World('Волна',{ocean:true},80).run(147);
   const before=save(a);assert.equal(save(b),before);
@@ -128,10 +128,10 @@ test('Пролив закрывается только когда свободе
 });
 test('Ядро v4 не может молча принять новую физику',async()=>{
   const w=new World('Эхо',{ecology:true},16);
-  await assert.rejects(require('./kernel/bridge.js').create(L,w),/v5/);
+  await assert.rejects(require('../kernel/bridge.js').create(L,w),/v5/);
 });
 test('Один фоновый прогон v5 точно воспроизводит продолжение сохранённого мира',async t=>{
-  const lab=require('./lab.cjs').createLab();
+  const lab=require('../server/lab.cjs').createLab();
   t.after(()=>lab.close());
   const w=new World('Устье',{ecology:true},70).run(EPOCH);
   const snapshot=JSON.parse(save(w));
