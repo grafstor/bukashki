@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e131c">
+  <title>Букашки · Симулятор эволюции</title>
+  <link rel="icon" href="logo.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="engine.js"></script>
+  <script defer src="view.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand"><img src="logo.svg" width="36" height="36" alt="">Букашки</div>
+    <i class="divider"></i>
+    <div class="anchor">
+      <button id="world" class="plain" data-menu="files"><i data-icon="planet"></i><span id="seed">Лагуна</span><i data-icon="down"></i></button>
+      <div class="menu" id="files" hidden>
+        <button id="save"><i data-icon="save"></i>Сохранить мир</button>
+        <button id="load"><i data-icon="folder"></i>Открыть сохранение</button>
+        <button id="recover" hidden><i data-icon="fast"></i><span></span></button>
+        <hr>
+        <button id="download"><i data-icon="download"></i>Скачать JSON</button>
+        <button id="upload"><i data-icon="upload"></i>Загрузить из файла</button>
+        <input id="file" type="file" accept=".json,application/json" hidden>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <button class="secondary" id="labs" title="Фоновые прогоны" aria-label="Фоновые прогоны" hidden><i data-icon="chart"></i><span>Прогоны</span></button>
+    <button class="plain icon" id="help" title="Справка и управление" aria-label="Справка и управление"><i data-icon="help"></i></button>
+    <button class="secondary" id="settings" title="Настройки"><i data-icon="sliders"></i><span>Настройки</span></button>
+    <button class="primary" id="new" title="Новый мир"><i data-icon="plus"></i><span>Новый мир</span></button>
+  </header>
+  <main>
+    <section id="map" aria-label="Мир букашек">
+      <canvas id="habitat" aria-label="Карта мира. Выберите букашку, чтобы рассмотреть её клетки."></canvas>
+      <div class="top-tools">
+        <div class="glass status">
+          <span id="live"></span><span id="epoch">Эпоха 0</span>
+          <i class="divider"></i><span id="season"></span>
+        </div>
+        <div class="spacer"></div>
+        <button id="types" class="glass" aria-pressed="false" title="Типы клеток (C)"><i data-icon="cells"></i><span>Клетки</span></button>
+        <div class="anchor">
+          <button data-menu="layers" class="glass" title="Слои карты"><i data-icon="layers"></i><span>Слои</span><i data-icon="down"></i></button>
+          <div class="menu right" id="layers" hidden>
+            <label>Освещённость<input type="checkbox" checked data-layer="light"></label>
+            <label>Пища<input type="checkbox" checked data-layer="food"></label>
+            <label>Мини-карта<input type="checkbox" checked data-layer="minimap"></label>
+            <label>Названия видов<input type="checkbox" data-layer="names"></label>
+            <label id="legacy-sight">Радиус обзора<input type="checkbox" data-layer="sight"></label>
+            <label id="flow-layer" hidden>Стрелки течений<input type="checkbox" data-layer="flow" checked></label>
+          </div>
+        </div>
+        <button id="expand" class="glass icon" aria-label="Развернуть карту" title="Развернуть карту (F)"><i data-icon="expand"></i></button>
+      </div>
+      <div id="ocean-tools" hidden>
+        <button id="zones" class="glass" aria-label="Биомы и статистика" title="Биомы и статистика"><i></i><span></span><i data-icon="down"></i></button>
+        <button id="vision" class="glass" aria-pressed="false" title="Глазами букашки (V)"><i data-icon="eye"></i>Зрение</button>
+        <button id="weather" class="glass" hidden title="Карта условий" aria-label="Карта условий"><i data-icon="sun"></i><span></span></button>
+      </div>
+      <section id="retina" class="glass" hidden>
+        <div class="line"><strong></strong><div class="spacer"></div><button id="next-eye" title="Переключить глаз"></button>
+        <button class="icon" id="vision-close" aria-label="Выключить зрение"><i data-icon="x"></i></button></div>
+        <div id="ray-strip"></div><small></small>
+      </section>
+      <div class="glass" id="cell-key" hidden></div>
+      <div id="cell-tip" hidden></div>
+      <button class="glass" id="filter" hidden></button>
+      <div id="atlas" class="glass" hidden>
+        <canvas width="360" height="240" aria-label="Мини-карта мира. Нажмите, чтобы переместить камеру."></canvas>
+        <small></small>
+      </div>
+      <div class="camera">
+        <div class="glass">
+          <button class="icon" id="plus" title="Приблизить (+)" aria-label="Приблизить"><i data-icon="plus"></i></button>
+          <button id="zoom" title="Масштаб 100%">100%</button>
+          <button class="icon" id="minus" title="Отдалить (−)" aria-label="Отдалить"><i data-icon="minus"></i></button>
+        </div>
+        <button class="glass icon" id="center" title="К центру мира (0)" aria-label="К центру мира"><i data-icon="aim"></i></button>
+      </div>
+      <div class="transport">
+        <div class="glass player">
+          <button id="play" class="icon primary" aria-label="Пауза" title="Пауза (пробел)"><i data-icon="pause"></i></button>
+          <button id="step" class="icon" aria-label="Шаг на одну эпоху" title="Шаг на одну эпоху (→)"><i data-icon="step"></i></button>
+          <i class="divider"></i>
+          <div class="rates">
+            <button data-speed="1" class="on">1×</button><button data-speed="3">3×</button><button data-speed="5">5×</button>
+            <button data-speed="20">20×</button><button data-speed="100">100×</button>
+          </div>
+          <i class="divider"></i>
+          <div class="anchor">
+            <button class="icon" id="skip" data-menu="skip-menu" title="Прогнать несколько эпох" aria-label="Прогнать несколько эпох"><i data-icon="fast"></i></button>
+            <div class="menu right" id="skip-menu" hidden>
+              <small>Максимум · без отрисовки</small>
+              <button id="continue-skip" hidden></button>
+              <button data-skip="100">+100 эпох</button>
+              <button data-skip="1000">+1 000 эпох</button>
+              <button data-skip="10000">+10 000 эпох</button>
+              <button data-skip="100000">+100 000 эпох</button>
+              <button data-skip="1000000">+1 000 000 эпох</button>
+              <label id="compute">Расчёт<select id="threads" aria-label="Ядро и потоки">
+                <option value="auto">Авто</option>
+                <option value="1">Rust · 1 поток</option>
+                <option value="2">Rust · 2 потока</option>
+                <option value="4">Rust · 4 потока</option>
+                <option value="8">Rust · 8 потоков</option>
+                <option value="0">JavaScript</option>
+              </select></label>
+            </div>
+          </div>
+        </div>
+        <div class="glass" id="progress" hidden>
+          <div><span></span><small></small><progress value="0" max="1" aria-label="Ход прогона"></progress></div>
+          <button>Остановить</button>
+        </div>
+      </div>
+      <button class="glass icon" id="mobile-stats" title="Обзор" aria-label="Обзор"><i data-icon="chart"></i></button>
+      <div id="toast" role="status" hidden></div>
+    </section>
+    <aside>
+      <nav>
+        <button data-tab="overview" class="active"><i data-icon="chart"></i>Обзор</button>
+        <button data-tab="inspect"><i data-icon="scan"></i>Инспектор</button>
+        <button class="icon" id="close-side" aria-label="Закрыть панель"><i data-icon="x"></i></button>
+      </nav>
+      <div class="scroll">
+        <section id="overview">
+          <div class="population block">
+            <div class="line"><h2>Популяция</h2><div class="spacer"></div>
+              <div class="anchor">
+                <button class="small" id="range" data-menu="period"><span>30 эпох</span><i data-icon="down"></i></button>
+                <div class="menu right" id="period" hidden>
+                  <button data-range="30">30 эпох</button>
+                  <button data-range="100">100 эпох</button>
+                  <button data-range="192" hidden>192 эпохи</button>
+                  <button data-range="500">500 эпох</button>
+                  <button data-range="1200">1 200 эпох</button>
+                  <button data-range="0">Всё время</button>
+                </div>
+              </div>
+            </div>
+            <div class="total"><strong id="total">0</strong><span id="change"></span><button id="oldest" class="link" title="Найти самую взрослую живую букашку">Долгожитель<i data-icon="aim"></i></button></div>
+            <div id="chart"><canvas></canvas><div id="readout" hidden></div></div>
+            <div id="legend"></div>
+          </div>
+          <div class="block species">
+            <div class="line"><h2>Виды</h2><span class="badge" id="variety"></span><div class="spacer"></div>
+            <button class="link" id="all">Все виды<i data-icon="right"></i></button></div>
+            <button id="lineage" class="secondary"><i data-icon="branch"></i>Древо видов<span class="spacer"></span><i data-icon="right"></i></button>
+            <button id="pairs" class="secondary" hidden><i data-icon="dna"></i>Скрещивания<span class="spacer"></span><span class="badge"></span><i data-icon="right"></i></button>
+            <button id="chronicle" class="secondary" hidden><i data-icon="chart"></i>Летопись<span class="spacer"></span><i data-icon="right"></i></button>
+            <div id="leaders"></div>
+            <div class="species-tools">
+              <button class="secondary" id="compare"><i data-icon="dna"></i>Сравнить виды</button>
+              <button class="secondary" id="brain-sample" hidden title="Изучить решения одной из букашек"><i data-icon="brain"></i>Мозг</button>
+            </div>
+          </div>
+          <div class="block summary">
+            <div class="line"><h2>Эволюция</h2><div class="spacer"></div><i data-icon="dna"></i></div>
+            <div id="metrics"></div>
+            <div id="cycle" hidden></div>
+            <button class="link" id="reactions" hidden>Проверить реакции<i data-icon="right"></i></button>
+            <button class="link" id="region-stats" hidden>Сравнить биомы<i data-icon="right"></i></button>
+          </div>
+        </section>
+        <section id="inspect" hidden></section>
+      </div>
+    </aside>
+  </main>
+  <dialog><div class="dialog-body"></div><button id="close" class="icon" aria-label="Закрыть"><i data-icon="x"></i></button></dialog>
+</body>
+</html>

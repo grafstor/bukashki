@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b181c">
+  <title>Серии миров · Букашки</title>
+  <link rel="icon" href="/logo.svg">
+  <link rel="stylesheet" href="/series.css">
+  <script defer src="/engine.js"></script>
+  <script defer src="/view.js"></script>
+  <script defer src="/series.js"></script>
+</head>
+<body>
+<header><nav>
+  <a class="brand" href="/series" aria-label="Букашки · текущий прогон"><img src="/logo.svg" width="34" height="34" alt=""><span>Букашки</span></a>
+  <select id="archive" aria-label="Выбрать серию" hidden></select>
+  <div id="tabs" aria-label="Разделы прогона">
+    <button data-view="progress" aria-current="page"><svg viewBox="0 0 24 24"><path d="M2 12h5l4-9 4 18 3-9h4"/></svg>Прогресс</button>
+    <button data-view="world" disabled><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18"/></svg>Мир</button>
+    <button data-view="history" disabled><svg viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8M12 7v5l3 2"/></svg>История</button>
+  </div>
+  <button id="create"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>Новый запуск</button>
+</nav></header>
+<main id="workspace">
+  <div id="warning" role="alert" hidden></div>
+  <div class="box empty" id="empty"><h2>Подключаюсь к расчёту…</h2></div>
+  <section id="dashboard" hidden>
+    <div id="banner" class="row" hidden><span></span><button class="text">К прогону →</button></div>
+    <div class="row" id="pick" hidden>
+      <select id="member" aria-label="Мир серии"></select>
+      <button id="follow" class="text">Следить за активным миром</button>
+    </div>
+    <section class="summary box">
+      <div class="row top">
+        <div class="identity">
+          <div class="row line"><h1 id="title"></h1><span id="status" role="status"></span></div>
+          <p id="description"></p>
+        </div>
+        <canvas id="specimens" width="490" height="200" aria-hidden="true"></canvas>
+        <button id="control" hidden></button>
+      </div>
+      <div class="row goal">
+        <div><span class="unit">Эпоха </span><strong id="epoch">—</strong><span class="target"> / <span id="target"></span></span></div>
+        <strong id="percent"></strong>
+      </div>
+      <div id="progress" role="progressbar" aria-label="Эпохи выбранного мира" aria-valuemin="0"><div></div></div>
+      <div id="metrics">
+        <div class="metric"><label><svg viewBox="0 0 24 24"><path d="M3 18a10 10 0 1 1 18 0M12 14l5-6"/><circle cx="12" cy="14" r="1.5"/></svg><span id="speed-label">Скорость</span></label><strong id="speed">—</strong></div>
+        <div class="metric"><label><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg><span id="time-label">Осталось</span></label><strong id="eta">—</strong></div>
+        <div class="metric"><label><svg viewBox="0 0 24 24"><path d="M5 4h11l4 4v12H4V4h1M9 4v6h6V4M8 20v-6h8v6"/></svg>Последний снимок</label><strong id="saved">—</strong></div>
+        <div class="metric"><label><svg viewBox="0 0 24 24"><path d="M20 5v5h-5M4 19v-5h5M4 10a8.3 8.3 0 0 1 16-1M20 14a8.3 8.3 0 0 1-16 1"/></svg>Обновлено</label><strong id="updated">—</strong></div>
+      </div>
+      <div id="message" hidden></div>
+    </section>
+    <div id="viewer" hidden><span id="loading" role="status"></span></div>
+    <div id="overview">
+      <div id="insights">
+        <section class="box">
+          <h2>Популяция</h2>
+          <div id="population">
+            <div class="ring"><div><strong id="pop"></strong><small>особей</small></div></div>
+            <div id="roles"></div>
+          </div>
+        </section>
+        <section class="box">
+          <h2>Эволюция</h2>
+          <div id="evolution">
+            <div><span>Видов</span><strong id="species"></strong></div>
+            <div><span>Старшее поколение</span><strong id="generation"></strong></div>
+            <div><span>Успешных охот</span><strong id="kills"></strong></div>
+            <div><span>Скрещиваний</span><strong id="crosses"></strong></div>
+          </div>
+        </section>
+      </div>
+      <p class="note" id="compute"></p>
+      <details class="box" id="more"><summary>Параметры и файлы</summary>
+        <p id="params"></p>
+        <div class="actions">
+          <button id="copy" class="text">Повторить параметры</button>
+          <button id="begin" class="text">Смотреть с начала</button>
+          <a id="download" download>История CSV</a><a id="snapshot" download>Снимок JSON</a>
+          <a id="local">Открыть копию в симуляторе</a>
+        </div>
+      </details>
+      <div id="batch" hidden>
+        <div class="row tools">
+          <h2>Миры <span id="amount"></span></h2>
+          <select id="order" aria-label="Сортировка миров">
+            <option value="id">По порядку</option><option value="epoch">По эпохе</option><option value="pop">По численности</option>
+          </select>
+        </div>
+        <p id="queue"></p>
+        <div id="list" class="box">
+          <table>
+            <thead><tr><th>Мир</th><th>Статус</th><th>Эпоха</th><th class="compare" id="age"></th><th class="extra">Скрещ.</th><th>Просмотр</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <div class="row" id="pager" hidden><button id="prev">← Назад</button><span></span><button id="next">Далее →</button></div>
+        </div>
+        <p class="note" id="foot"></p>
+      </div>
+    </div>
+  </section>
+</main>
+<dialog id="launch" aria-labelledby="create-title">
+  <form id="setup" class="box">
+    <div class="form-title"><h2 id="create-title">Новый запуск</h2><button type="button" id="close" aria-label="Закрыть">×</button></div>
+    <div class="field">
+      <label for="count">Количество миров</label>
+      <div class="stepper">
+        <button type="button" data-step="-1" aria-label="На один мир меньше">−</button>
+        <input id="count" name="count" type="number" required min="1" max="1000" value="10" inputmode="numeric">
+        <button type="button" data-step="1" aria-label="На один мир больше">+</button>
+      </div>
+      <div class="choices" data-for="count">
+        <button type="button">1</button><button type="button">5</button><button type="button">10</button><button type="button">25</button><button type="button">100</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="until">Цель для каждого мира</label>
+      <div class="input"><input id="until" name="until" type="number" min="1" max="1000000" required value="100000" inputmode="numeric"><span>эпох</span></div>
+      <div class="choices" data-for="until">
+        <button type="button">384</button><button type="button">1 000</button><button type="button">10 000</button><button type="button">100 000</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="scale">Площадь мира</label>
+      <select id="scale" name="scale">
+        <option value="1">×1  ·  168 особей на старте</option>
+        <option value="2">×4  ·  672 особи на старте</option>
+        <option value="4">×16  ·  672 особи на старте</option>
+        <option value="8" selected>×64  ·  1 344 особи на старте</option>
+        <option value="16">×256  ·  2 688 особей на старте</option>
+      </select>
+    </div>
+    <div class="field">
+      <div class="row"><label for="food">Ресурсы</label><div class="input pct"><input id="food" name="food" type="number" min="0" max="200" value="18" inputmode="numeric" required><span>%</span></div></div>
+      <input id="slider" type="range" min="0" max="200" value="18" aria-label="Уровень ресурсов">
+    </div>
+    <div class="field">
+      <label class="row" for="power">Повышенная мощность<input type="checkbox" id="power" name="highPower"></label>
+      <small id="power-info" hidden>Тяга, поворот и урон ×2. Цена движения и атаки ×4 при той же команде. Расход в покое вдвое ниже. Водоросли и планктон реже, но вдвое питательнее.</small>
+    </div>
+    <details id="seed-options">
+      <summary>Ключ серии <span id="key-state">Случайный</span></summary>
+      <div id="one" hidden>
+        <input id="single" maxlength="50" placeholder="Например, Риф" aria-label="Точное имя мира">
+        <small>Для одного мира можно указать полное имя с ключом, как в архиве. Пустое поле оставляет ключ серии.</small>
+      </div>
+      <input name="key" id="key" placeholder="Новый при каждом запуске" maxlength="20" aria-label="Ключ серии">
+      <small>Одинаковый ключ повторяет стартовые миры. Можно менять ресурсы и сравнивать результаты.</small>
+      <button type="button" id="classic" class="text">Использовать исходные ключи</button>
+    </details>
+    <button id="start" type="submit" class="primary" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1.8v12.4L14 8z"/></svg><span>Запустить 10 миров</span></button>
+    <p id="method"></p><p id="busy"></p><p id="form-error" role="alert"></p>
+  </form>
+</dialog>
+</body></html>

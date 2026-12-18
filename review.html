@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>История мира · Букашки</title>
+<link rel="icon" href="logo.svg"><link rel="stylesheet" href="review.css">
+<script defer src="engine.js"></script><script defer src="view.js"></script><script defer src="review-data.js"></script><script defer src="review.js"></script>
+</head>
+<body>
+<header><nav>
+ <a id="back" href="../../"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span>Все миры</span></a>
+ <i class="sep"></i><img src="logo.svg" alt="" width="31" height="31">
+ <select aria-label="Мир серии" id="world"><option>История мира</option></select>
+ <span id="seed"></span><span class="space"></span>
+ <a id="csv" href="history.csv" download title="Скачать историю CSV"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>CSV</a>
+ <a id="open" class="primary" href="./">В симулятор <svg viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+</nav></header>
+<p id="error" role="alert" hidden></p>
+<main>
+<section class="box" id="map">
+ <canvas id="ocean" aria-label="Карта на выбранный момент. Перетащите для перемещения"></canvas>
+ <div id="stamp"><span id="source"></span><h1 id="when">Загружаю историю…</h1></div>
+ <div id="zoomer" class="glass"><button id="plus" title="Приблизить">+</button><button id="minus" title="Отдалить">−</button></div>
+ <div id="encounter" class="glass" hidden>
+   <div><strong id="pair"></strong><p id="cue"></p></div>
+   <div class="cuts">
+     <button id="restart" title="Смотреть эпизод сначала" aria-label="Смотреть эпизод сначала"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button>
+     <button id="rewind" aria-label="Предыдущий момент" title="Предыдущий момент"><svg viewBox="0 0 24 24"><path d="M5 5v14M19 5 9 12l10 7z"/></svg></button>
+     <button id="advance" aria-label="Следующий момент" title="Следующий момент"><svg viewBox="0 0 24 24"><path d="M19 5v14M5 5l10 7-10 7z"/></svg></button>
+   </div>
+ </div>
+ <div id="map-tools">
+ <button id="find" class="glass" aria-label="Другая группа" title="Другая группа"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/></svg><span>Другая группа</span></button>
+ <div id="records" class="glass" hidden>
+   <button id="award" aria-pressed="false" title="Показать самую взрослую живую особь">
+     <svg viewBox="0 0 24 24"><path d="m8 4 8 0v5c0 6-8 6-8 0zM8 6H4q0 6 5 6m7-6h4q0 6-5 6m-3 2v5m-4 1h8"/></svg>
+     <span>Долгожитель</span>
+   </button>
+   <button id="awards" aria-label="Другие рекорды снимка" aria-expanded="false" aria-controls="record-list"><svg viewBox="0 0 24 24"><path d="m6 14 6-6 6 6"/></svg></button>
+   <div id="record-list" class="glass" hidden>
+    <button data-record="age">Долгожитель</button><button data-record="kills">Лучший охотник</button><button data-record="kids">Больше потомков</button>
+   </div>
+ </div>
+ <button id="watch" hidden title="Воспроизвести на локальной копии мира"><svg viewBox="0 0 24 24"><path d="M6 4v16l13-8z" fill="currentColor"/></svg><span>Оживить</span></button>
+ </div>
+ <canvas id="mini" width="360" height="240" aria-label="Обзор мира"></canvas>
+ <div id="bug" class="glass" hidden></div>
+ <div id="shade" hidden><div><h2></h2><p></p><button id="seek" class="primary" hidden></button><button id="nearest" hidden>Ближайший снимок</button></div></div>
+</section>
+<aside class="box">
+ <div id="lens" hidden>
+   <button id="view-scene">Ход сцены</button><button id="view-stats">Популяция</button>
+ </div>
+ <section id="sequence" hidden>
+   <div id="part"></div>
+   <h2 id="story-title"></h2>
+   <div id="drama"></div>
+   <div id="beats" aria-label="Ключевые моменты сцены"></div>
+ </section>
+ <section id="numbers">
+  <div class="line"><h2>Популяция</h2><span id="at"></span></div>
+  <div class="stats"><div><strong id="pop"></strong>особей</div><div><strong id="species"></strong>видов</div><div><strong id="gen"></strong>поколение</div></div>
+  <div id="mix"></div><div id="roles"></div><div id="extra"></div>
+  <div id="evidence" hidden></div>
+  <details id="nutrients" hidden><summary>Круговорот веществ</summary><div></div></details>
+ </section>
+ <section class="story">
+  <div class="line"><div id="story-tabs"><button id="turns" hidden>Хайлайты</button><button id="other">События</button></div><span id="duration"></span></div>
+  <div id="chapters" hidden></div>
+  <div id="chronology"><p id="summary"></p><div id="events"></div></div>
+ </section>
+</aside>
+<section class="box" id="timeline">
+ <div class="line controls">
+  <button id="prev" title="Предыдущий снимок (←)" aria-label="Предыдущий снимок"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+  <button id="play" class="primary" aria-label="Листать снимки" title="Листать снимки (пробел)"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="currentColor"/></svg></button>
+  <button id="next" title="Следующий снимок (→)" aria-label="Следующий снимок"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+  <span id="count"></span>
+  <div id="transport">
+   <button id="again" aria-label="Повторить сцену" title="Повторить сцену"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button>
+   <div id="track" aria-label="Моменты сцены"></div>
+   <button id="another" title="Другая сцена" aria-label="Другая сцена"><svg viewBox="0 0 24 24"><path d="M3 6h2c6 0 7 12 13 12h3m-4-4 4 4-4 4M3 18h2c2 0 4-2 5-4m4-5c1-2 2-3 4-3h3m-4-4 4 4-4 4"/></svg><span>Другая сцена</span></button>
+  </div>
+  <button id="layout" hidden><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16"/></svg><span>Детали</span></button>
+  <button id="reel" hidden><svg viewBox="0 0 24 24"><path d="m11 3 2.5 6.5L20 12l-6.5 2.5L11 21l-2.5-6.5L2 12l6.5-2.5zM19 3v4m-2-2h4"/></svg><span>Смотреть хайлайты</span></button><span class="space"></span>
+  <form><label for="jump">К эпохе</label><input id="jump" type="number" step="1" min="0" required aria-label="Эпоха"><button title="Перейти к эпохе" aria-label="Перейти к эпохе">→</button></form>
+ </div>
+ <div id="strip" aria-label="Снимки по эпохам"></div>
+ <div id="clip" hidden>
+  <div id="clip-name"></div>
+  <div id="steps">
+   <button data-stage="from">До<small></small></button><button data-stage="i">Перелом<small></small></button><button data-stage="to">После<small></small></button>
+  </div>
+ </div>
+ <div class="line chart-head">
+  <div id="metrics"><button data-metric="total">Численность</button><button data-metric="species">Виды</button><button data-metric="sighted">Зрение</button><button data-metric="kills">Охота</button><button data-metric="born">Рождения</button></div>
+  <span class="space"></span><button id="trim" aria-pressed="false">После старта</button>
+ </div>
+ <div id="plot"><canvas id="chart" aria-label="Динамика за весь прогон"></canvas><div id="marks"></div><div id="cursor"></div><div id="tooltip" class="glass" hidden></div></div>
+ <div id="axis"></div>
+</section>
+</main></body></html>

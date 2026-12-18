@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Букашки · Выживание миров</title>
+<link rel="icon" href="/logo.svg">
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:32px 22px 52px;max-width:1060px;background:#081619;color:#eaf6f3;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+a{color:#86e5c4;text-decoration:none}
+a:hover{text-decoration:underline}
+header,.bar,.title,.tools,.stat{display:flex;align-items:center;gap:12px}
+header{font-weight:620;font-size:21px}
+header span{font-size:14px;color:#99b2b4;font-weight:450;margin-left:auto}
+h1{font-size:clamp(29px,4vw,40px);margin:28px 0 0;letter-spacing:-.03em}
+p,small,footer,th{color:#a7bec0}
+p{margin:4px 0 22px}
+.bar{align-items:stretch;flex-wrap:wrap}
+.stat,#follow{border:1px solid #264349;background:#10292c;border-radius:16px;padding:17px 22px}
+.stat{flex:1;align-items:flex-start;justify-content:center;flex-direction:column;gap:4px;white-space:nowrap}
+.stat strong{font-size:32px;line-height:1.2}
+.stat span{font-size:13px;color:#b8d2cf}
+#follow{flex:3;min-width:330px;display:grid;align-content:center;gap:9px}
+.title{justify-content:space-between;font-size:18px}
+.title b{font-size:14px;color:#96e6c9}
+.tools{font-size:14px;gap:16px;flex-wrap:wrap}
+.tools a:first-child{padding:7px 13px;border-radius:9px;background:#86e5c4;color:#082620;font-weight:600}
+#details{color:#b4caca;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:22px 0}
+th,td{text-align:right;padding:10px 12px;border-bottom:1px solid #20383d}
+th{font-size:12px;font-weight:500;vertical-align:bottom}
+td:first-child,th:first-child{text-align:left;padding-left:4px}
+tr[data-selected=true]{background:#10282b}
+td a{display:inline-block}
+.gone{color:#e6a492}
+.alive{color:#86e5c4}
+.roles{display:flex;border-radius:3px;overflow:hidden;height:6px;max-width:160px;margin:4px 0 0 auto;background:#20383d}
+.roles i:first-child{background:#8ace89}
+.roles i:nth-child(2){background:#91c0ff}
+.roles i:last-child{background:#ff8c70}
+.muted{color:#809ca0}
+footer{font-size:13px;line-height:1.7}
+#problem{color:#ffb093}
+@media(max-width:670px){
+ body{padding:16px 12px 32px;font-size:14px}
+ #follow{flex-basis:100%;min-width:0;padding:14px}
+ .stat{padding:12px}
+ .title{flex-wrap:wrap;gap:3px}
+ .tools{gap:9px;font-size:13px}
+ th,td{font-size:12px;padding:9px 5px}
+ .wide{display:none}
+}
+</style>
+</head>
+<body>
+<header><img width="35" height="35" src="/logo.svg" alt="">Букашки<span>Естественный отбор</span></header>
+<h1>Выживание миров</h1>
+<p id="setup"></p>
+<section class="bar">
+<div class="stat"><strong id="survival">…</strong><span id="criterion"></span></div>
+<div class="stat"><strong id="peak">…</strong><span id="second-label">Пик численности</span></div>
+<div id="follow">
+<div class="title"><strong id="name"></strong><b id="status"></b></div>
+<div id="details"></div><div class="tools" id="links"></div>
+</div>
+</section>
+<div id="problem" role="status"></div>
+<table>
+<thead><tr><th>Мир</th><th>Статус · эпоха</th><th class="wide">Пик</th><th>Минимум</th><th id="population">Осталось</th><th class="wide">Видов</th><th class="wide">Скрещиваний</th><th>Карта</th></tr></thead>
+<tbody></tbody>
+</table>
+<footer id="note"></footer>
+<script>
+const $=q=>document.querySelector(q);
+const num=v=>v==null?'—':v.toLocaleString('ru-RU');
+const link=(id,key,text)=>'<a href="./'+id+'/'+key+'">'+text+'</a>';
+async function update(){
+ try{
+  const {worlds,selected,active,stage,checkpoint,settings,followSurvivors}=await (await fetch('./series.json',{cache:'no-store'})).json();
+  const finished=worlds.filter(w=>w.result),alive=finished.filter(w=>w.result.pop>0);
+  const extinct=stage==='finished'&&worlds.every(w=>w.live?.state==='extinct');
+  const watch=extinct?worlds.reduce((a,b)=>a.live.tick>b.live.tick?a:b):
+    worlds.find(w=>w.id===(selected||active))||alive[0]||finished.at(-1),p=watch?.live;
+  $('#setup').textContent=worlds.length+' миров · по 672 основателя · площадь ×4 · ресурсы '+settings.food+'% · постоянный свет';
+  $('#criterion').textContent='Выжили к эпохе '+num(checkpoint);
+  $('#survival').textContent=alive.length+' из '+finished.length;
+  $('#peak').textContent=extinct?worlds.filter(w=>w.live.epoch>=1000).length+' из '+worlds.length:
+    finished.length?num(Math.max(...finished.map(w=>w.result.peak))):'—';
+  $('#second-label').textContent=extinct?'Дошли до эпохи 1 000':'Пик численности';
+  $('#population').textContent='Эпоха '+checkpoint;
+  $('#problem').textContent=stage==='error'?'Расчёт остановлен из-за ошибки.':p?.stale?'Давно нет обновлений.':'';
+  $('#name').textContent=watch?watch.seed+' · эпоха '+num(p?.epoch):'Подготовка';
+  $('#status').textContent=stage==='paused'?'Пауза':p?.stale?'Нет связи':p?.state==='extinct'?'Вымер':stage==='selection'?'Проверено '+finished.length+' из '+worlds.length:p?.state==='running'?'Идёт расчёт':'Готово';
+  $('#details').textContent=extinct?'Самый долгий прогон серии':p?num(p.pop)+' особей · '+num(p.species)+' видов · '+num(p.rate)+' эпох/с':'';
+  const sample=p?.state==='extinct'?[10000,1000,checkpoint,192,138].find(n=>p.epoch>n):null;
+  const key=sample?String(sample):p?.state==='extinct'?'start':'';
+  $('#links').innerHTML=watch&&p?[link(watch.id,'history','История'),link(watch.id,key,sample?'Эпоха '+num(sample):key?'Старт':'Открыть мир'),
+    key!=='start'?link(watch.id,'start','Старт'):'',link(watch.id,key+'#pairs','Семьи'),link(watch.id,'history.csv','CSV')].join(''):'';
+  const tbody=$('tbody');
+  for(const [index,item] of worlds.entries()){
+    const {id,seed,result:r,live}=item;
+    const row=tbody.rows[index]||tbody.insertRow();
+    row.dataset.selected=id===watch?.id;
+    const gone=live?.state==='extinct';
+    const status=live?({extinct:'Вымер',running:'Расчёт',paused:'Пауза',done:'Готово'}[live.state]||'Эпоха')+' · '+num(live.epoch):'Ожидает';
+    const text=r?.pop?r.roles.map((n,i)=>['Фототрофы','Собиратели','Хищники'][i]+' '+n).join(' · '):'';
+    const roles=text?'<div title="'+text+'" class="roles">'+r.roles.map(v=>'<i style="width:'+100*v/r.pop+'%"></i>').join('')+'</div>':'';
+    const dest=live?link(id,'history','История →'):'—';
+    const html='<td></td><td class="'+(gone?'gone':r?'alive':'muted')+'">'+status+'</td><td class="wide">'+num(r?.peak)+'</td><td>'+num(r?.minimum)+'</td><td>'+num(r?.pop)+roles+'</td><td class="wide">'+num(r?.species)+'</td><td class="wide">'+num(r?.crosses)+'</td><td>'+dest+'</td>';
+    if(row.dataset.last!==html){
+      row.innerHTML=html;row.dataset.last=html;
+      row.cells[0].textContent=seed;
+    }
+  }
+  $('#note').textContent='Статус показывает последнюю рассчитанную эпоху. Остальные столбцы фиксируют первые '+checkpoint+' эпох или период до вымирания. '+
+    (followSurvivors?'После вымирания расчёт переходит к следующей сохранившейся популяции. ':'После сравнения расчёт продолжается для первого выжившего мира. ')+
+    'Зелёный цвет обозначает фототрофов, синий — собирателей, оранжевый — хищников.';
+ }catch{$('#problem').textContent='Не удалось обновить результаты. Повтор через 5 секунд.'}
+}
+update();setInterval(update,5000);
+</script>
+</body>
+</html>

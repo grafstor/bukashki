@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<link rel="icon" href="logo.svg">
+<title>Проверка границ мира</title>
+<style>body{background:#101820;color:white;font:16px system-ui}canvas{width:640px;height:520px;display:block}</style>
+<p>Проверяю отрисовку и выбор клеток…</p>
+<canvas></canvas>
+<script src="engine.js"></script>
+<script src="view.js"></script>
+<script>
+'use strict';
+const statusEl=document.querySelector('p');
+try {
+  const canvas=document.querySelector('canvas');
+  // Keep the same rasterizer throughout repeated pixel readbacks.
+  canvas.getContext('2d',{alpha:false,willReadFrequently:true});
+  let checks=0;
+  for(const scale of [1,4]) {
+  const world=new Life.World('Лагуна',{scale},24),scene=new Art.Scene(canvas,world);
+  scene.resize();
+  scene.layers.food=false;
+  scene.layers.light=false;
+  scene.particles=[];
+  const examples=[Life.HUNTER,Life.PHOTO,Life.FORAGER].map(role=>world.bugs.find(b=>b.body.role===role));
+  for(const bug of examples)for(const zoom of [.75,1,1.77,2.4])for(const types of [true,false]){
+    world.bugs=[bug];
+    let reference;
+    for(const x of [world.W/2,1,world.W-1]) for(const y of [world.H/2,1,world.H-1]) {
+      bug.x=x;bug.y=y;
+      scene.zoom=zoom;
+      scene.layers.types=types;
+      scene.highlight=types?bug.body.cells[1].t:-1;
+      scene.focus(bug);
+      scene.prepare(1);
+      scene.draw();
+      // On a uniform background the entire animal, including appendages,
+      // should be identical to its rendering far from the seams.
+      const {width,height}=scene.el;
+      const image=scene.ctx.getImageData(0,0,width,height).data;
+      if(!reference)reference=image;
+      else {
+        let changed=0;
+        for(let i=0;i<image.length;i+=4){
+          if(Math.abs(reference[i]-image[i])+Math.abs(reference[i+1]-image[i+1])+Math.abs(reference[i+2]-image[i+2])>54)changed++;
+        }
+        if(changed>12*scene.dpr*scene.dpr)throw Error('Разрыв на границе '+[x,y,zoom,types,changed]);
+      }
+      for(let j=0;j<bug.body.n;j++){
+        const sx=scene.w/2+bug.xy[2*j]*zoom,sy=scene.h/2+bug.xy[2*j+1]*zoom;
+        // Pupils and open mouths are intentionally dark at the centre.
+        const r=Math.ceil(.85*Life.R*zoom*scene.dpr);
+        const pixels=scene.ctx.getImageData(sx*scene.dpr-r,sy*scene.dpr-r,2*r+1,2*r+1).data;
+        let peak=0;
+        for(let i=0;i<pixels.length;i+=4)peak=Math.max(peak,pixels[i],pixels[i+1],pixels[i+2]);
+        if((!types&&peak<96) || scene.hit(sx,sy)?.index!==j)
+          throw Error('Клетка '+j+', координаты ('+x+', '+y+'), масштаб '+zoom+', значки '+types);
+        checks++;
+      }
+    }
+  }
+  }
+  statusEl.textContent='Пройдено '+checks+' проверок отрисовки и выбора клеток.';
+} catch(error) {
+  statusEl.textContent=error.message;
+  throw error;
+}
+</script>
+</html>
