@@ -1,0 +1,105 @@
+<!doctype html><html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#04151b">
+<title>Миллион эпох Букашек</title>
+<meta name="description" content="К 100 000-й эпохе остались одни хищники. Откуда в финале 1 254 собирателя? История одного мира в 19 слайдах.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:title" content="Миллион эпох Букашек">
+<meta property="og:description" content="Как собиратели вытеснили хищников и научились ждать, пока рядом вырастет еда.">
+<meta property="og:image" content="https://grafstor.github.io/bukashki/story/slide-17.png">
+<meta property="og:image:alt" content="Один из одиннадцати лучей зрения букашки замечает новый росток">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#041318;color:#e4fffa;font:16px Arial,sans-serif}
+body{display:grid;place-items:center;grid-template-rows:minmax(0,1fr) 64px}#stage{position:relative;overflow:hidden;touch-action:pan-y;user-select:none;background:#081e26}
+#inside{position:absolute;inset:0 auto auto 0;width:1280px;height:720px;transform-origin:top left;overflow:hidden}
+#inside>*{position:absolute;display:block;margin:0;padding:0;pointer-events:none}
+#inside p{white-space:pre;line-height:1.2;font-family:Arial,sans-serif}
+#inside canvas,#inside img{object-fit:cover}footer{display:flex;align-items:center;width:min(1280px,100%);gap:10px;padding:0 20px}
+button{color:#dcfaf1;cursor:pointer;background:transparent;min-width:40px;height:40px;line-height:1;text-align:center;border:none;border-radius:10px;font-size:23px}
+button:focus-visible,button:hover{background:#15404a;outline:1px solid #347267}button:disabled{opacity:.42;cursor:default}
+button#play{background:#79e7c6;color:#092325;display:flex;align-items:center;justify-content:center;font-size:19px}#count{min-width:62px;text-align:center;color:#d4ede8;font:15px Arial;font-variant-numeric:tabular-nums}
+#steps{display:flex;flex:1;align-items:center;gap:4px;padding:0 14px}
+#steps button{position:relative;min-width:0;flex:1;padding:0;outline-offset:1px}
+#steps button:before{content:"";position:absolute;inset:18px 0;background:#23474e;border-radius:2px}
+#steps button.done:before{background:#508a84}#steps button.active:before{inset:17px 0;background:#7de7c7}
+#steps button:hover:before{background:#eefef8}
+@media(max-width:650px){footer{gap:4px;padding:0 8px}#steps{gap:2px;padding:0 4px}#count{font-size:13px;min-width:45px}}
+@media(max-height:500px){body{grid-template-rows:minmax(0,1fr) 44px}}
+</style></head>
+<body><main id="stage" aria-label="Повтор из мира Букашек"><div id="inside"></div></main>
+<footer><button id="prev" title="Предыдущий слайд (←)" aria-label="Предыдущий слайд">‹</button>
+<span id="count" aria-live="polite"></span><button id="next" title="Следующий слайд (→)" aria-label="Следующий слайд">›</button>
+<nav id="steps" aria-label="Слайды"></nav>
+<button id="play" title="Пауза (пробел)" aria-label="Пауза">Ⅱ</button>
+<button id="full" title="Во весь экран (F)" aria-label="Во весь экран">⛶</button></footer>
+<script src="frames.js"></script><script>
+const $=s=>document.getElementById(s),inside=$('inside'),stage=$('stage'),slides=window.showData
+let current=-1,run=0,playing=true,bar,startX=0,clocks=[],last=0,elapsed=0;
+function fit(){
+ let m=Math.min(innerWidth/1280,(innerHeight-(innerHeight<=500?44:64))/720)
+ stage.style.width=1280*m+'px';stage.style.height=720*m+'px';inside.style.transform='scale('+m+')'
+}
+onresize=fit;fit()
+function put(tag,b){
+ const item=document.createElement(tag);for(let n of ['left','top','width','height'])item.style[n]=b[n]+'px'
+ inside.appendChild(item);return item
+}
+function frame(t){
+ if(playing){elapsed+=Math.min(90,t-last);for(let c of clocks){if(!c.total)continue;let ms=elapsed%c.total;let i=c.until.findIndex(u=>ms<u);if(i>=0&&i!==c.frame){c.frame=i;c.ctx.drawImage(c.list[i],0,0)}}
+ if(bar)bar.style.transform='scaleX('+Math.max(0,1-elapsed/3200)+')'}
+ last=t;requestAnimationFrame(frame)
+}
+async function loadGif(b,token){
+ const item=put('canvas',b);item.style.visibility='hidden'
+ let decoder,clock
+ try{
+  if(location.protocol==='file:'||!('ImageDecoder' in window))throw Error('native gif')
+  const res=await fetch(b.src,{cache:'force-cache'});const data=await res.arrayBuffer();if(token!==run)return;
+  decoder=new ImageDecoder({type:'image/gif',data,preferAnimation:true});await decoder.tracks.ready
+  const n=decoder.tracks.selectedTrack.frameCount;clock={list:[],until:[],total:0,frame:-1}
+  for(let i=0;i<n;i++){
+   const {image}=await decoder.decode({frameIndex:i});
+   if(token!==run){image.close();clock.list.forEach(v=>v.close());return}
+   clock.total+=Math.max(20,(image.duration||100000)/1000);clock.list.push(image);clock.until.push(clock.total)
+  }
+  // Start the demos before the food appears. Their first GIF still shows the visual cue.
+  const cut=({'slow2.gif':17,'ink-pounce.gif':22,'ink-turning.gif':46,'signal.gif':12,'masked.gif':12,'ink-reward.gif':17,'ink-mouths.gif':92,'ink-split-loop.gif':18,'ink-returning-loop.gif':24})[b.src];
+  if(cut){
+   clock.list.unshift(...clock.list.splice(n-cut,cut));
+   clock.total=0;clock.until=clock.list.map(pic=>clock.total+=Math.max(20,(pic.duration||100000)/1000));
+  }
+  item.width=clock.list[0].displayWidth;item.height=clock.list[0].displayHeight;clock.ctx=item.getContext('2d',{alpha:false})
+  clock.ctx.drawImage(clock.list[0],0,0);item.style.visibility='visible';clocks.push(clock)
+ }catch(e){if(token!==run)return;item.remove();if(clock)clock.list.forEach(v=>v.close());const g=put('img',b);g.src=b.src;g.alt=slides[current].title;g.style.zIndex=1;$('play').hidden=true;$('play').style.display='none'}
+ finally{decoder?.close()}
+}
+function go(next,save=true){
+ if(next<0||next>=slides.length||current===next)return;
+ current=next;let token=++run;for(const c of clocks)c.list.forEach(v=>v.close());clocks=[];inside.replaceChildren();bar=null;elapsed=0
+ const v=slides[current];document.title=current===0?'Миллион эпох Букашек':v.title.replace(/\n/g,' ')+' — Миллион эпох Букашек';stage.setAttribute('aria-label',v.title)
+ if(v.base){const pic=put('img',{left:0,top:0,width:1280,height:720});pic.src=v.base;pic.alt=v.title}
+ Promise.all(v.gif.map(g=>loadGif(g,token))).then(()=>{if(token===run)elapsed=0})
+ if(v.text)for(const e of v.text){
+   const el=put('p',e.position);el.textContent=e.text;el.style.zIndex=2;Object.assign(el.style,{fontFamily:e.style.typeface,fontSize:e.style.fontSize+'px',fontWeight:e.style.bold?'700':'400',color:e.style.color})
+ }
+ if(v.chart){bar=put('div',{left:current===10?74:97,top:165,width:current===10?646:625,height:337});Object.assign(bar.style,{background:'rgba(8,30,38,.78)',transformOrigin:'right center'})}
+ $('prev').disabled=!current;$('next').disabled=current===slides.length-1
+ $('count').textContent=(current+1)+' / '+slides.length;
+ Array.from($('steps').children).forEach((b,i)=>b.className=i<current?'done':i===current?'active':'');
+ if(save)history.replaceState(null,'','#'+(current+1))
+}
+function toggle(){playing=!playing;let b=$('play');b.textContent=playing?'Ⅱ':'▶';b.title=playing?'Пауза (пробел)':'Продолжить (пробел)';b.setAttribute('aria-label',b.title)}
+function full(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.()}
+slides.forEach((v,i)=>{const b=document.createElement('button');b.title=(i+1)+'. '+v.title.replace(/\n/g,' ');b.setAttribute('aria-label',b.title);b.onclick=()=>go(i);$('steps').appendChild(b)})
+$('play').onclick=toggle;$('prev').onclick=()=>go(current-1);$('next').onclick=()=>go(current+1);$('full').onclick=full
+onkeydown=e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;switch(e.code){
+ case 'ArrowRight':case 'PageDown':go(current+1);break;
+ case 'ArrowLeft':case 'PageUp':go(current-1);break;
+ case 'Space':toggle();break;case 'Home':go(0);break;case 'End':go(slides.length-1);break;case 'KeyF':full();break;default:return}
+ e.preventDefault()
+}
+stage.onpointerdown=e=>{startX=e.clientX};stage.onpointerup=e=>{const d=e.clientX-startX;if(Math.abs(d)>45)go(current+(d<0?1:-1));else if(e.pointerType==='mouse')go(current+(e.clientX<innerWidth*.3?-1:1))}
+const route=()=>go(Math.max(0,Math.min(slides.length-1,(parseInt(location.hash.slice(1),10)||1)-1)),false)
+onhashchange=route;route();requestAnimationFrame(frame)
+</script></body></html>

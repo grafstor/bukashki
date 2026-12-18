@@ -1,105 +1,177 @@
-<!doctype html><html lang="ru"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#04151b">
-<title>Миллион эпох Букашек</title>
-<meta name="description" content="К 100 000-й эпохе остались одни хищники. Откуда в финале 1 254 собирателя? История одного мира в 19 слайдах.">
-<meta property="og:type" content="website">
-<meta property="og:locale" content="ru_RU">
-<meta property="og:title" content="Миллион эпох Букашек">
-<meta property="og:description" content="Как собиратели вытеснили хищников и научились ждать, пока рядом вырастет еда.">
-<meta property="og:image" content="https://grafstor.github.io/bukashki/slide-17.png">
-<meta property="og:image:alt" content="Один из одиннадцати лучей зрения букашки замечает новый росток">
-<meta name="twitter:card" content="summary_large_image">
-<style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#041318;color:#e4fffa;font:16px Arial,sans-serif}
-body{display:grid;place-items:center;grid-template-rows:minmax(0,1fr) 64px}#stage{position:relative;overflow:hidden;touch-action:pan-y;user-select:none;background:#081e26}
-#inside{position:absolute;inset:0 auto auto 0;width:1280px;height:720px;transform-origin:top left;overflow:hidden}
-#inside>*{position:absolute;display:block;margin:0;padding:0;pointer-events:none}
-#inside p{white-space:pre;line-height:1.2;font-family:Arial,sans-serif}
-#inside canvas,#inside img{object-fit:cover}footer{display:flex;align-items:center;width:min(1280px,100%);gap:10px;padding:0 20px}
-button{color:#dcfaf1;cursor:pointer;background:transparent;min-width:40px;height:40px;line-height:1;text-align:center;border:none;border-radius:10px;font-size:23px}
-button:focus-visible,button:hover{background:#15404a;outline:1px solid #347267}button:disabled{opacity:.42;cursor:default}
-button#play{background:#79e7c6;color:#092325;display:flex;align-items:center;justify-content:center;font-size:19px}#count{min-width:62px;text-align:center;color:#d4ede8;font:15px Arial;font-variant-numeric:tabular-nums}
-#steps{display:flex;flex:1;align-items:center;gap:4px;padding:0 14px}
-#steps button{position:relative;min-width:0;flex:1;padding:0;outline-offset:1px}
-#steps button:before{content:"";position:absolute;inset:18px 0;background:#23474e;border-radius:2px}
-#steps button.done:before{background:#508a84}#steps button.active:before{inset:17px 0;background:#7de7c7}
-#steps button:hover:before{background:#eefef8}
-@media(max-width:650px){footer{gap:4px;padding:0 8px}#steps{gap:2px;padding:0 4px}#count{font-size:13px;min-width:45px}}
-@media(max-height:500px){body{grid-template-rows:minmax(0,1fr) 44px}}
-</style></head>
-<body><main id="stage" aria-label="Повтор из мира Букашек"><div id="inside"></div></main>
-<footer><button id="prev" title="Предыдущий слайд (←)" aria-label="Предыдущий слайд">‹</button>
-<span id="count" aria-live="polite"></span><button id="next" title="Следующий слайд (→)" aria-label="Следующий слайд">›</button>
-<nav id="steps" aria-label="Слайды"></nav>
-<button id="play" title="Пауза (пробел)" aria-label="Пауза">Ⅱ</button>
-<button id="full" title="Во весь экран (F)" aria-label="Во весь экран">⛶</button></footer>
-<script src="frames.js"></script><script>
-const $=s=>document.getElementById(s),inside=$('inside'),stage=$('stage'),slides=window.showData
-let current=-1,run=0,playing=true,bar,startX=0,clocks=[],last=0,elapsed=0;
-function fit(){
- let m=Math.min(innerWidth/1280,(innerHeight-(innerHeight<=500?44:64))/720)
- stage.style.width=1280*m+'px';stage.style.height=720*m+'px';inside.style.transform='scale('+m+')'
-}
-onresize=fit;fit()
-function put(tag,b){
- const item=document.createElement(tag);for(let n of ['left','top','width','height'])item.style[n]=b[n]+'px'
- inside.appendChild(item);return item
-}
-function frame(t){
- if(playing){elapsed+=Math.min(90,t-last);for(let c of clocks){if(!c.total)continue;let ms=elapsed%c.total;let i=c.until.findIndex(u=>ms<u);if(i>=0&&i!==c.frame){c.frame=i;c.ctx.drawImage(c.list[i],0,0)}}
- if(bar)bar.style.transform='scaleX('+Math.max(0,1-elapsed/3200)+')'}
- last=t;requestAnimationFrame(frame)
-}
-async function loadGif(b,token){
- const item=put('canvas',b);item.style.visibility='hidden'
- let decoder,clock
- try{
-  if(location.protocol==='file:'||!('ImageDecoder' in window))throw Error('native gif')
-  const res=await fetch(b.src,{cache:'force-cache'});const data=await res.arrayBuffer();if(token!==run)return;
-  decoder=new ImageDecoder({type:'image/gif',data,preferAnimation:true});await decoder.tracks.ready
-  const n=decoder.tracks.selectedTrack.frameCount;clock={list:[],until:[],total:0,frame:-1}
-  for(let i=0;i<n;i++){
-   const {image}=await decoder.decode({frameIndex:i});
-   if(token!==run){image.close();clock.list.forEach(v=>v.close());return}
-   clock.total+=Math.max(20,(image.duration||100000)/1000);clock.list.push(image);clock.until.push(clock.total)
-  }
-  // Start the demos before the food appears. Their first GIF still shows the visual cue.
-  const cut=({'slow2.gif':17,'ink-pounce.gif':22,'ink-turning.gif':46,'signal.gif':12,'masked.gif':12,'ink-reward.gif':17,'ink-mouths.gif':92,'ink-split-loop.gif':18,'ink-returning-loop.gif':24})[b.src];
-  if(cut){
-   clock.list.unshift(...clock.list.splice(n-cut,cut));
-   clock.total=0;clock.until=clock.list.map(pic=>clock.total+=Math.max(20,(pic.duration||100000)/1000));
-  }
-  item.width=clock.list[0].displayWidth;item.height=clock.list[0].displayHeight;clock.ctx=item.getContext('2d',{alpha:false})
-  clock.ctx.drawImage(clock.list[0],0,0);item.style.visibility='visible';clocks.push(clock)
- }catch(e){if(token!==run)return;item.remove();if(clock)clock.list.forEach(v=>v.close());const g=put('img',b);g.src=b.src;g.alt=slides[current].title;g.style.zIndex=1;$('play').hidden=true;$('play').style.display='none'}
- finally{decoder?.close()}
-}
-function go(next,save=true){
- if(next<0||next>=slides.length||current===next)return;
- current=next;let token=++run;for(const c of clocks)c.list.forEach(v=>v.close());clocks=[];inside.replaceChildren();bar=null;elapsed=0
- const v=slides[current];document.title=current===0?'Миллион эпох Букашек':v.title.replace(/\n/g,' ')+' — Миллион эпох Букашек';stage.setAttribute('aria-label',v.title)
- if(v.base){const pic=put('img',{left:0,top:0,width:1280,height:720});pic.src=v.base;pic.alt=v.title}
- Promise.all(v.gif.map(g=>loadGif(g,token))).then(()=>{if(token===run)elapsed=0})
- if(v.text)for(const e of v.text){
-   const el=put('p',e.position);el.textContent=e.text;el.style.zIndex=2;Object.assign(el.style,{fontFamily:e.style.typeface,fontSize:e.style.fontSize+'px',fontWeight:e.style.bold?'700':'400',color:e.style.color})
- }
- if(v.chart){bar=put('div',{left:current===10?74:97,top:165,width:current===10?646:625,height:337});Object.assign(bar.style,{background:'rgba(8,30,38,.78)',transformOrigin:'right center'})}
- $('prev').disabled=!current;$('next').disabled=current===slides.length-1
- $('count').textContent=(current+1)+' / '+slides.length;
- Array.from($('steps').children).forEach((b,i)=>b.className=i<current?'done':i===current?'active':'');
- if(save)history.replaceState(null,'','#'+(current+1))
-}
-function toggle(){playing=!playing;let b=$('play');b.textContent=playing?'Ⅱ':'▶';b.title=playing?'Пауза (пробел)':'Продолжить (пробел)';b.setAttribute('aria-label',b.title)}
-function full(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.()}
-slides.forEach((v,i)=>{const b=document.createElement('button');b.title=(i+1)+'. '+v.title.replace(/\n/g,' ');b.setAttribute('aria-label',b.title);b.onclick=()=>go(i);$('steps').appendChild(b)})
-$('play').onclick=toggle;$('prev').onclick=()=>go(current-1);$('next').onclick=()=>go(current+1);$('full').onclick=full
-onkeydown=e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;switch(e.code){
- case 'ArrowRight':case 'PageDown':go(current+1);break;
- case 'ArrowLeft':case 'PageUp':go(current-1);break;
- case 'Space':toggle();break;case 'Home':go(0);break;case 'End':go(slides.length-1);break;case 'KeyF':full();break;default:return}
- e.preventDefault()
-}
-stage.onpointerdown=e=>{startX=e.clientX};stage.onpointerup=e=>{const d=e.clientX-startX;if(Math.abs(d)>45)go(current+(d<0?1:-1));else if(e.pointerType==='mouse')go(current+(e.clientX<innerWidth*.3?-1:1))}
-const route=()=>go(Math.max(0,Math.min(slides.length-1,(parseInt(location.hash.slice(1),10)||1)-1)),false)
-onhashchange=route;route();requestAnimationFrame(frame)
-</script></body></html>
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e131c">
+  <meta id="kernel-url" name="application-name" content="Букашки">
+  <meta name="description" content="Запустите эволюцию в браузере. Наблюдайте за хищниками и собирателями, изучайте их зрение и нейросети, следите за появлением новых видов.">
+  <title>Букашки · Симулятор эволюции</title>
+  <link rel="icon" href="web/logo.svg">
+  <link rel="stylesheet" href="web/style.css">
+  <script defer src="kernel/engine.js"></script>
+  <script defer src="web/view.js"></script>
+  <script defer src="web/app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand"><img src="web/logo.svg" width="36" height="36" alt="">Букашки</div>
+    <i class="divider"></i>
+    <div class="anchor">
+      <button id="world" class="plain" data-menu="files"><i data-icon="planet"></i><span id="seed">Лагуна</span><i data-icon="down"></i></button>
+      <div class="menu" id="files" hidden>
+        <button id="save"><i data-icon="save"></i>Сохранить мир</button>
+        <button id="load"><i data-icon="folder"></i>Открыть сохранение</button>
+        <button id="recover" hidden><i data-icon="fast"></i><span></span></button>
+        <hr>
+        <button id="download"><i data-icon="download"></i>Скачать JSON</button>
+        <button id="upload"><i data-icon="upload"></i>Загрузить из файла</button>
+        <input id="file" type="file" accept=".json,application/json" hidden>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <button class="secondary" id="labs" title="Фоновые прогоны" aria-label="Фоновые прогоны" hidden><i data-icon="chart"></i><span>Прогоны</span></button>
+    <button class="plain icon" id="help" title="Справка и управление" aria-label="Справка и управление"><i data-icon="help"></i></button>
+    <button class="secondary" id="settings" title="Настройки"><i data-icon="sliders"></i><span>Настройки</span></button>
+    <button class="primary" id="new" title="Новый мир"><i data-icon="plus"></i><span>Новый мир</span></button>
+  </header>
+  <main>
+    <section id="map" aria-label="Мир букашек">
+      <canvas id="habitat" aria-label="Карта мира. Выберите букашку, чтобы рассмотреть её клетки."></canvas>
+      <div class="top-tools">
+        <div class="glass status">
+          <span id="live"></span><span id="epoch">Эпоха 0</span>
+          <i class="divider"></i><span id="season"></span>
+        </div>
+        <div class="spacer"></div>
+        <button id="types" class="glass" aria-pressed="false" title="Типы клеток (C)"><i data-icon="cells"></i><span>Клетки</span></button>
+        <div class="anchor">
+          <button data-menu="layers" class="glass" title="Слои карты"><i data-icon="layers"></i><span>Слои</span><i data-icon="down"></i></button>
+          <div class="menu right" id="layers" hidden>
+            <label>Освещённость<input type="checkbox" checked data-layer="light"></label>
+            <label>Пища<input type="checkbox" checked data-layer="food"></label>
+            <label>Мини-карта<input type="checkbox" checked data-layer="minimap"></label>
+            <label>Названия видов<input type="checkbox" data-layer="names"></label>
+            <label id="legacy-sight">Радиус обзора<input type="checkbox" data-layer="sight"></label>
+            <label id="flow-layer" hidden>Стрелки течений<input type="checkbox" data-layer="flow" checked></label>
+          </div>
+        </div>
+        <button id="expand" class="glass icon" aria-label="Развернуть карту" title="Развернуть карту (F)"><i data-icon="expand"></i></button>
+      </div>
+      <div id="ocean-tools" hidden>
+        <button id="zones" class="glass" aria-label="Биомы и статистика" title="Биомы и статистика"><i></i><span></span><i data-icon="down"></i></button>
+        <button id="vision" class="glass" aria-pressed="false" title="Глазами букашки (V)"><i data-icon="eye"></i>Зрение</button>
+        <button id="weather" class="glass" hidden title="Карта условий" aria-label="Карта условий"><i data-icon="sun"></i><span></span></button>
+      </div>
+      <section id="retina" class="glass" hidden>
+        <div class="line"><strong></strong><div class="spacer"></div><button id="next-eye" title="Переключить глаз"></button>
+        <button class="icon" id="vision-close" aria-label="Выключить зрение"><i data-icon="x"></i></button></div>
+        <div id="ray-strip"></div><small></small>
+      </section>
+      <div class="glass" id="cell-key" hidden></div>
+      <div id="cell-tip" hidden></div>
+      <button class="glass" id="filter" hidden></button>
+      <div id="atlas" class="glass" hidden>
+        <canvas width="360" height="240" aria-label="Мини-карта мира. Нажмите, чтобы переместить камеру."></canvas>
+        <small></small>
+      </div>
+      <div class="camera">
+        <div class="glass">
+          <button class="icon" id="plus" title="Приблизить (+)" aria-label="Приблизить"><i data-icon="plus"></i></button>
+          <button id="zoom" title="Масштаб 100%">100%</button>
+          <button class="icon" id="minus" title="Отдалить (−)" aria-label="Отдалить"><i data-icon="minus"></i></button>
+        </div>
+        <button class="glass icon" id="center" title="К центру мира (0)" aria-label="К центру мира"><i data-icon="aim"></i></button>
+      </div>
+      <div class="transport">
+        <div class="glass player">
+          <button id="play" class="icon primary" aria-label="Пауза" title="Пауза (пробел)"><i data-icon="pause"></i></button>
+          <button id="step" class="icon" aria-label="Шаг на одну эпоху" title="Шаг на одну эпоху (→)"><i data-icon="step"></i></button>
+          <i class="divider"></i>
+          <div class="rates">
+            <button data-speed="1" class="on">1×</button><button data-speed="3">3×</button><button data-speed="5">5×</button>
+            <button data-speed="20">20×</button><button data-speed="100">100×</button>
+          </div>
+          <i class="divider"></i>
+          <div class="anchor">
+            <button class="icon" id="skip" data-menu="skip-menu" title="Прогнать несколько эпох" aria-label="Прогнать несколько эпох"><i data-icon="fast"></i></button>
+            <div class="menu right" id="skip-menu" hidden>
+              <small>Максимум · без отрисовки</small>
+              <button id="continue-skip" hidden></button>
+              <button data-skip="100">+100 эпох</button>
+              <button data-skip="1000">+1 000 эпох</button>
+              <button data-skip="10000">+10 000 эпох</button>
+              <button data-skip="100000">+100 000 эпох</button>
+              <button data-skip="1000000">+1 000 000 эпох</button>
+              <label id="compute">Расчёт<select id="threads" aria-label="Ядро и потоки">
+                <option value="auto">Авто</option>
+                <option value="1">Rust · 1 поток</option>
+                <option value="2">Rust · 2 потока</option>
+                <option value="4">Rust · 4 потока</option>
+                <option value="8">Rust · 8 потоков</option>
+                <option value="0">JavaScript</option>
+              </select></label>
+            </div>
+          </div>
+        </div>
+        <div class="glass" id="progress" hidden>
+          <div><span></span><small></small><progress value="0" max="1" aria-label="Ход прогона"></progress></div>
+          <button>Остановить</button>
+        </div>
+      </div>
+      <button class="glass icon" id="mobile-stats" title="Обзор" aria-label="Обзор"><i data-icon="chart"></i></button>
+      <div id="toast" role="status" hidden></div>
+    </section>
+    <aside>
+      <nav>
+        <button data-tab="overview" class="active"><i data-icon="chart"></i>Обзор</button>
+        <button data-tab="inspect"><i data-icon="scan"></i>Инспектор</button>
+        <button class="icon" id="close-side" aria-label="Закрыть панель"><i data-icon="x"></i></button>
+      </nav>
+      <div class="scroll">
+        <section id="overview">
+          <div class="population block">
+            <div class="line"><h2>Популяция</h2><div class="spacer"></div>
+              <div class="anchor">
+                <button class="small" id="range" data-menu="period"><span>30 эпох</span><i data-icon="down"></i></button>
+                <div class="menu right" id="period" hidden>
+                  <button data-range="30">30 эпох</button>
+                  <button data-range="100">100 эпох</button>
+                  <button data-range="192" hidden>192 эпохи</button>
+                  <button data-range="500">500 эпох</button>
+                  <button data-range="1200">1 200 эпох</button>
+                  <button data-range="0">Всё время</button>
+                </div>
+              </div>
+            </div>
+            <div class="total"><strong id="total">0</strong><span id="change"></span><button id="oldest" class="link" title="Найти самую взрослую живую букашку">Долгожитель<i data-icon="aim"></i></button></div>
+            <div id="chart"><canvas></canvas><div id="readout" hidden></div></div>
+            <div id="legend"></div>
+          </div>
+          <div class="block species">
+            <div class="line"><h2>Виды</h2><span class="badge" id="variety"></span><div class="spacer"></div>
+            <button class="link" id="all">Все виды<i data-icon="right"></i></button></div>
+            <button id="lineage" class="secondary"><i data-icon="branch"></i>Древо видов<span class="spacer"></span><i data-icon="right"></i></button>
+            <button id="pairs" class="secondary" hidden><i data-icon="dna"></i>Скрещивания<span class="spacer"></span><span class="badge"></span><i data-icon="right"></i></button>
+            <button id="chronicle" class="secondary" hidden><i data-icon="chart"></i>Летопись<span class="spacer"></span><i data-icon="right"></i></button>
+            <div id="leaders"></div>
+            <div class="species-tools">
+              <button class="secondary" id="compare"><i data-icon="dna"></i>Сравнить виды</button>
+              <button class="secondary" id="brain-sample" hidden title="Изучить решения одной из букашек"><i data-icon="brain"></i>Мозг</button>
+            </div>
+          </div>
+          <div class="block summary">
+            <div class="line"><h2>Эволюция</h2><div class="spacer"></div><i data-icon="dna"></i></div>
+            <div id="metrics"></div>
+            <div id="cycle" hidden></div>
+            <button class="link" id="reactions" hidden>Проверить реакции<i data-icon="right"></i></button>
+            <button class="link" id="region-stats" hidden>Сравнить биомы<i data-icon="right"></i></button>
+          </div>
+        </section>
+        <section id="inspect" hidden></section>
+      </div>
+    </aside>
+  </main>
+  <dialog><div class="dialog-body"></div><button id="close" class="icon" aria-label="Закрыть"><i data-icon="x"></i></button></dialog>
+</body>
+</html>
