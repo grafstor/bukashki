@@ -4,7 +4,7 @@
 
 На 100 000-й эпохе все были хищниками. Откуда в финале 1 254 собирателя?
 
-[Слайды](https://grafstor.github.io/bukashki/story/) · [28 GIF](story/README.md)
+[Презентация!](https://grafstor.github.io/bukashki/story/)
 
 ![Ждёт еду](story/ink-turning.gif)
 

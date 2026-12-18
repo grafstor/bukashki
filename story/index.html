@@ -11,95 +11,249 @@
 <meta name="twitter:card" content="summary_large_image">
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#041318;color:#e4fffa;font:16px Arial,sans-serif}
-body{display:grid;place-items:center;grid-template-rows:minmax(0,1fr) 64px}#stage{position:relative;overflow:hidden;touch-action:pan-y;user-select:none;background:#081e26}
+body{display:grid;place-items:center;grid-template: minmax(0,1fr) auto / 100%;height:100dvh}
+#space{display:grid;place-items:center;grid-template:100% / 100%;width:100%;height:100%;min-height:0}
+#stage{position:relative;overflow:hidden;touch-action:pan-y pinch-zoom;user-select:none;background:#081e26}
+#stage[aria-busy=true]:after{content:"";position:absolute;bottom:0;left:0;width:25%;height:2px;background:#79e7c6;transform:translateX(-100%);animation:load 1.3s .4s infinite}
+@keyframes load{to{transform:translateX(400%)}}
 #inside{position:absolute;inset:0 auto auto 0;width:1280px;height:720px;transform-origin:top left;overflow:hidden}
 #inside>*{position:absolute;display:block;margin:0;padding:0;pointer-events:none}
 #inside p{white-space:pre;line-height:1.2;font-family:Arial,sans-serif}
-#inside canvas,#inside img{object-fit:cover}footer{display:flex;align-items:center;width:min(1280px,100%);gap:10px;padding:0 20px}
+#inside video,#inside img{display:block;width:100%;height:100%;object-fit:cover}
+#inside h1,#inside aside,figcaption{display:none}
+.paper,.sheet{width:100%;height:100%;position:relative;overflow:hidden}
+footer{display:flex;align-items:center;width:min(1280px,100%);gap:10px;padding:12px 20px}
 button{color:#dcfaf1;cursor:pointer;background:transparent;min-width:40px;height:40px;line-height:1;text-align:center;border:none;border-radius:10px;font-size:23px}
 button:focus-visible,button:hover{background:#15404a;outline:1px solid #347267}button:disabled{opacity:.42;cursor:default}
-button#play{background:#79e7c6;color:#092325;display:flex;align-items:center;justify-content:center;font-size:19px}#count{min-width:62px;text-align:center;color:#d4ede8;font:15px Arial;font-variant-numeric:tabular-nums}
+button#play:not([hidden]){background:#79e7c6;color:#092325;display:flex;align-items:center;justify-content:center;font-size:19px}#count{min-width:62px;text-align:center;color:#d4ede8;font:15px Arial;font-variant-numeric:tabular-nums}
 #steps{display:flex;flex:1;align-items:center;gap:4px;padding:0 14px}
 #steps button{position:relative;min-width:0;flex:1;padding:0;outline-offset:1px}
 #steps button:before{content:"";position:absolute;inset:18px 0;background:#23474e;border-radius:2px}
 #steps button.done:before{background:#508a84}#steps button.active:before{inset:17px 0;background:#7de7c7}
 #steps button:hover:before{background:#eefef8}
 @media(max-width:650px){footer{gap:4px;padding:0 8px}#steps{gap:2px;padding:0 4px}#count{font-size:13px;min-width:45px}}
-@media(max-height:500px){body{grid-template-rows:minmax(0,1fr) 44px}}
+@media(max-width:650px) and (min-height:501px){
+ footer{flex-wrap:wrap;justify-content:center;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+ #steps{order:-1;flex-basis:100%}#play{margin-left:auto}footer>button{width:44px;height:44px}
+}
+@media(max-height:500px){footer{padding-block:2px}}
+@media(prefers-reduced-motion:reduce){#stage[aria-busy=true]:after{animation:none}}
+@media(orientation:portrait){
+ #stage{width:100%!important;height:100%!important;overflow-y:auto;overscroll-behavior:contain}
+ #inside{position:relative;transform:none!important;width:min(100%,560px);margin:auto;height:auto;min-height:100%;padding:16px;display:flex;flex-direction:column;justify-content:safe center;gap:clamp(10px,2vh,20px)}
+ #inside>*{position:static;flex:none}
+ #inside p,#inside .paper{display:none}
+ #inside h1{display:block;order:-2;font-size:clamp(20px,5.6vw,28px);line-height:1.15;text-wrap:balance}
+ #inside aside,figcaption{display:block;font:clamp(15px,3.8vw,18px)/1.35 Arial,sans-serif;color:#d4ede8}
+ #inside figure{width:100%!important;height:auto!important}
+ #inside figure img,#inside video{aspect-ratio:var(--ratio);height:auto;max-height:54dvh;object-fit:contain}
+ #inside[data-clips="2"] figure :is(video,img){max-height:30dvh}
+ #inside[data-clips="3"] figure{display:grid;grid-template-columns:45% 1fr;gap:12px;align-items:center}
+ #inside figure.first{order:-1}
+ figcaption{margin-top:7px;font-size:clamp(14px,3.7vw,17px)}
+ figcaption strong{display:block;color:#81e7c7}
+ /* Show just the original chart and its axes above the replay. */
+ #inside .paper.plot{display:block;aspect-ratio:750/500;height:auto}
+ .plot .sheet{width:170.6667%;height:144%;top:-19%}
+ #inside .plot~figure :is(video,img){max-height:33dvh}
+}
 </style></head>
-<body><main id="stage" aria-label="Повтор из мира Букашек"><div id="inside"></div></main>
+<body><div id="space"><main id="stage" aria-label="Повтор из мира Букашек"><div id="inside"></div></main></div>
 <footer><button id="prev" title="Предыдущий слайд (←)" aria-label="Предыдущий слайд">‹</button>
 <span id="count" aria-live="polite"></span><button id="next" title="Следующий слайд (→)" aria-label="Следующий слайд">›</button>
 <nav id="steps" aria-label="Слайды"></nav>
 <button id="play" title="Пауза (пробел)" aria-label="Пауза">Ⅱ</button>
 <button id="full" title="Во весь экран (F)" aria-label="Во весь экран">⛶</button></footer>
-<script src="frames.js"></script><script>
-const $=s=>document.getElementById(s),inside=$('inside'),stage=$('stage'),slides=window.showData
-let current=-1,run=0,playing=true,bar,startX=0,clocks=[],last=0,elapsed=0;
-function fit(){
- let m=Math.min(innerWidth/1280,(innerHeight-(innerHeight<=500?44:64))/720)
- stage.style.width=1280*m+'px';stage.style.height=720*m+'px';inside.style.transform='scale('+m+')'
+<script src="frames.js?v=2"></script><script>
+const $=id=>document.getElementById(id),inside=$('inside'),stage=$('stage'),slides=window.showData
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+let current=-1,playing=!reduced,clips=[],chart=null,startX=null
+
+new ResizeObserver(([entry])=>{
+ const {width,height}=entry.contentRect
+ const scale=Math.min(width/1280,height/720)
+ stage.style.width=1280*scale+'px'
+ stage.style.height=720*scale+'px'
+ inside.style.transform='scale('+scale+')'
+}).observe($('space'))
+
+function put(tag,box){
+ const item=document.createElement(tag)
+ for(const key of ['left','top','width','height'])item.style[key]=box[key]+'px'
+ inside.appendChild(item)
+ return item
 }
-onresize=fit;fit()
-function put(tag,b){
- const item=document.createElement(tag);for(let n of ['left','top','width','height'])item.style[n]=b[n]+'px'
- inside.appendChild(item);return item
+function release(){
+ for(const clip of clips){
+  clip.onloadeddata=clip.onerror=clip.ontimeupdate=null
+  clip.pause()
+  clip.removeAttribute('src')
+  clip.load()
+ }
+ clips=[]
 }
-function frame(t){
- if(playing){elapsed+=Math.min(90,t-last);for(let c of clocks){if(!c.total)continue;let ms=elapsed%c.total;let i=c.until.findIndex(u=>ms<u);if(i>=0&&i!==c.frame){c.frame=i;c.ctx.drawImage(c.list[i],0,0)}}
- if(bar)bar.style.transform='scaleX('+Math.max(0,1-elapsed/3200)+')'}
- last=t;requestAnimationFrame(frame)
-}
-async function loadGif(b,token){
- const item=put('canvas',b);item.style.visibility='hidden'
- let decoder,clock
- try{
-  if(location.protocol==='file:'||!('ImageDecoder' in window))throw Error('native gif')
-  const res=await fetch(b.src,{cache:'force-cache'});const data=await res.arrayBuffer();if(token!==run)return;
-  decoder=new ImageDecoder({type:'image/gif',data,preferAnimation:true});await decoder.tracks.ready
-  const n=decoder.tracks.selectedTrack.frameCount;clock={list:[],until:[],total:0,frame:-1}
-  for(let i=0;i<n;i++){
-   const {image}=await decoder.decode({frameIndex:i});
-   if(token!==run){image.close();clock.list.forEach(v=>v.close());return}
-   clock.total+=Math.max(20,(image.duration||100000)/1000);clock.list.push(image);clock.until.push(clock.total)
+function playback(){
+ const button=$('play')
+ button.textContent=playing?'Ⅱ':'▶'
+ button.title=playing?'Пауза (пробел)':'Продолжить (пробел)'
+ button.setAttribute('aria-label',button.title)
+ if(!playing||document.hidden){
+  for(const clip of clips)clip.pause()
+  chart?.pause()
+  return
+ }
+ if(stage.getAttribute('aria-busy')==='true')return
+ if(chart&&chart.currentTime<3200)chart.play()
+ for(const clip of clips)clip.play().catch(error=>{
+  if(clip.isConnected&&error.name==='NotAllowedError'&&playing){
+   playing=false
+   playback()
   }
-  // Start the demos before the food appears. Their first GIF still shows the visual cue.
-  const cut=({'slow2.gif':17,'ink-pounce.gif':22,'ink-turning.gif':46,'signal.gif':12,'masked.gif':12,'ink-reward.gif':17,'ink-mouths.gif':92,'ink-split-loop.gif':18,'ink-returning-loop.gif':24})[b.src];
-  if(cut){
-   clock.list.unshift(...clock.list.splice(n-cut,cut));
-   clock.total=0;clock.until=clock.list.map(pic=>clock.total+=Math.max(20,(pic.duration||100000)/1000));
+ })
+}
+function ready(){
+ stage.setAttribute('aria-busy','false')
+ playback()
+}
+function loadClips(slide){
+ stage.setAttribute('aria-busy','true')
+ $('play').hidden=false
+ let pending=slide.gif.length
+ function fallback(){
+  // Browsers without H.264 can still show the original animated illustrations.
+  for(const [i,clip] of clips.entries()){
+   const pic=document.createElement('img')
+   pic.alt=slide.title
+   pic.src=slide.gif[i].src
+   clip.replaceWith(pic)
   }
-  item.width=clock.list[0].displayWidth;item.height=clock.list[0].displayHeight;clock.ctx=item.getContext('2d',{alpha:false})
-  clock.ctx.drawImage(clock.list[0],0,0);item.style.visibility='visible';clocks.push(clock)
- }catch(e){if(token!==run)return;item.remove();if(clock)clock.list.forEach(v=>v.close());const g=put('img',b);g.src=b.src;g.alt=slides[current].title;g.style.zIndex=1;$('play').hidden=true;$('play').style.display='none'}
- finally{decoder?.close()}
+  release()
+  $('play').hidden=true
+  ready()
+ }
+ for(const box of slide.gif){
+  const panel=put('figure',box)
+  panel.style.setProperty('--ratio',box.width+'/'+box.height)
+  if(box.left<slide.gif[0].left)panel.className='first'
+  const clip=panel.appendChild(document.createElement('video'))
+  if(box.caption){
+   const caption=panel.appendChild(document.createElement('figcaption'))
+   const [label,detail]=box.caption.split('\n')
+   caption.appendChild(document.createElement('strong')).textContent=label
+   if(detail)caption.append(detail)
+  }
+  clips.push(clip)
+  clip.muted=true
+  clip.loop=true
+  clip.playsInline=true
+  clip.preload='auto'
+  clip.style.visibility='hidden'
+  clip.onerror=fallback
+  clip.onloadeddata=()=>{
+   if(--pending)return
+   for(const v of clips)v.style.visibility='visible'
+   // Paired views of one event must stay together, even after buffering.
+   // The two different-length examples on slide 8 loop independently.
+   const [lead,...others]=clips
+   if(others.length&&others.every(v=>v.duration===lead.duration)){
+    lead.ontimeupdate=()=>{
+     if(lead.paused)return
+     for(const v of others){
+      if(!v.seeking&&Math.abs(v.currentTime-lead.currentTime)>.07)v.currentTime=lead.currentTime
+     }
+    }
+   }
+   ready()
+  }
+  clip.src=box.src.replace(/\.gif$/,'.mp4')
+ }
 }
 function go(next,save=true){
- if(next<0||next>=slides.length||current===next)return;
- current=next;let token=++run;for(const c of clocks)c.list.forEach(v=>v.close());clocks=[];inside.replaceChildren();bar=null;elapsed=0
- const v=slides[current];document.title=current===0?'Миллион эпох Букашек':v.title.replace(/\n/g,' ')+' — Миллион эпох Букашек';stage.setAttribute('aria-label',v.title)
- if(v.base){const pic=put('img',{left:0,top:0,width:1280,height:720});pic.src=v.base;pic.alt=v.title}
- Promise.all(v.gif.map(g=>loadGif(g,token))).then(()=>{if(token===run)elapsed=0})
- if(v.text)for(const e of v.text){
-   const el=put('p',e.position);el.textContent=e.text;el.style.zIndex=2;Object.assign(el.style,{fontFamily:e.style.typeface,fontSize:e.style.fontSize+'px',fontWeight:e.style.bold?'700':'400',color:e.style.color})
+ if(next<0||next>=slides.length||current===next)return
+ release()
+ chart?.cancel()
+ chart=null
+ inside.replaceChildren()
+ stage.scrollTop=0
+ current=next
+ const slide=slides[current]
+ document.title=current===0?'Миллион эпох Букашек':slide.title.replace(/\n/g,' ')+' — Миллион эпох Букашек'
+ stage.setAttribute('aria-label',slide.title)
+ inside.dataset.clips=slide.gif.length
+ inside.appendChild(document.createElement('h1')).textContent=slide.title
+ if(slide.base){
+  const paper=inside.appendChild(document.createElement('div'))
+  paper.className=slide.chart?'paper plot':'paper'
+  const sheet=paper.appendChild(document.createElement('div'))
+  sheet.className='sheet'
+  const pic=sheet.appendChild(document.createElement('img'))
+  if(!slide.chart)pic.loading='lazy'
+  pic.fetchPriority='high'
+  pic.src=slide.base
+  pic.alt=slide.title
+  if(slide.chart&&!reduced){
+   const bar=sheet.appendChild(document.createElement('div'))
+   const left=current===10?74:97,width=current===10?646:625
+   Object.assign(bar.style,{position:'absolute',left:left/1280*100+'%',top:165/720*100+'%',width:width/1280*100+'%',height:337/720*100+'%',background:'rgba(8,30,38,.78)',transformOrigin:'right center'})
+   chart=bar.animate([{transform:'scaleX(1)'},{transform:'scaleX(0)'}],{duration:3200,fill:'forwards'})
+   chart.pause()
+  }
  }
- if(v.chart){bar=put('div',{left:current===10?74:97,top:165,width:current===10?646:625,height:337});Object.assign(bar.style,{background:'rgba(8,30,38,.78)',transformOrigin:'right center'})}
- $('prev').disabled=!current;$('next').disabled=current===slides.length-1
- $('count').textContent=(current+1)+' / '+slides.length;
- Array.from($('steps').children).forEach((b,i)=>b.className=i<current?'done':i===current?'active':'');
+ loadClips(slide)
+ if(slide.note)inside.appendChild(document.createElement('aside')).textContent=slide.note
+ for(const e of slide.text||[]){
+  const el=put('p',e.position)
+  el.textContent=e.text
+  Object.assign(el.style,{fontFamily:e.style.typeface,fontSize:e.style.fontSize+'px',fontWeight:e.style.bold?'700':'400',color:e.style.color})
+ }
+ $('prev').disabled=!current
+ $('next').disabled=current===slides.length-1
+ $('count').textContent=(current+1)+' / '+slides.length
+ Array.from($('steps').children).forEach((b,i)=>{
+  b.className=i<current?'done':i===current?'active':''
+  if(i===current)b.setAttribute('aria-current','step')
+  else b.removeAttribute('aria-current')
+ })
  if(save)history.replaceState(null,'','#'+(current+1))
 }
-function toggle(){playing=!playing;let b=$('play');b.textContent=playing?'Ⅱ':'▶';b.title=playing?'Пауза (пробел)':'Продолжить (пробел)';b.setAttribute('aria-label',b.title)}
+function toggle(){playing=!playing;playback()}
 function full(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.()}
-slides.forEach((v,i)=>{const b=document.createElement('button');b.title=(i+1)+'. '+v.title.replace(/\n/g,' ');b.setAttribute('aria-label',b.title);b.onclick=()=>go(i);$('steps').appendChild(b)})
-$('play').onclick=toggle;$('prev').onclick=()=>go(current-1);$('next').onclick=()=>go(current+1);$('full').onclick=full
-onkeydown=e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;switch(e.code){
- case 'ArrowRight':case 'PageDown':go(current+1);break;
- case 'ArrowLeft':case 'PageUp':go(current-1);break;
- case 'Space':toggle();break;case 'Home':go(0);break;case 'End':go(slides.length-1);break;case 'KeyF':full();break;default:return}
+slides.forEach((v,i)=>{
+ const b=document.createElement('button')
+ b.title=(i+1)+'. '+v.title.replace(/\n/g,' ')
+ b.setAttribute('aria-label',b.title)
+ b.onclick=()=>go(i)
+ $('steps').appendChild(b)
+})
+$('play').onclick=toggle
+$('prev').onclick=()=>go(current-1)
+$('next').onclick=()=>go(current+1)
+$('full').onclick=full
+$('full').hidden=!document.fullscreenEnabled
+document.addEventListener('visibilitychange',playback)
+onkeydown=e=>{
+ if(e.metaKey||e.ctrlKey||e.altKey)return
+ switch(e.code){
+  case 'ArrowRight':case 'PageDown':go(current+1);break
+  case 'ArrowLeft':case 'PageUp':go(current-1);break
+  case 'Space':if(!e.repeat)toggle();break
+  case 'Home':go(0);break
+  case 'End':go(slides.length-1);break
+  case 'KeyF':full();break
+  default:return
+ }
  e.preventDefault()
 }
-stage.onpointerdown=e=>{startX=e.clientX};stage.onpointerup=e=>{const d=e.clientX-startX;if(Math.abs(d)>45)go(current+(d<0?1:-1));else if(e.pointerType==='mouse')go(current+(e.clientX<innerWidth*.3?-1:1))}
+stage.onpointerdown=e=>{startX=e.isPrimary?e.clientX:null}
+stage.onpointercancel=()=>{startX=null}
+stage.onpointerup=e=>{
+ if(startX===null)return
+ const d=e.clientX-startX
+ startX=null
+ if(Math.abs(d)>45)go(current+(d<0?1:-1))
+ else if(e.pointerType==='mouse')go(current+(e.clientX<innerWidth*.3?-1:1))
+}
 const route=()=>go(Math.max(0,Math.min(slides.length-1,(parseInt(location.hash.slice(1),10)||1)-1)),false)
-onhashchange=route;route();requestAnimationFrame(frame)
+onhashchange=route
+route()
 </script></body></html>

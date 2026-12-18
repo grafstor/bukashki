@@ -4,7 +4,7 @@
 // Only the files explicitly listed here can be read through the server.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const types={'js':'text/javascript','css':'text/css','svg':'image/svg+xml','wasm':'application/wasm',
-  'html':'text/html','gif':'image/gif','png':'image/png'};
+  'html':'text/html','gif':'image/gif','png':'image/png','webp':'image/webp','mp4':'video/mp4'};
 const {worldAssets}=require('./server/assets.cjs');
 const assets=new Map([...worldAssets,['series.js','web/series.js'],['series.css','web/series.css']]);
 const read=name=>fs.readFileSync(path.join(__dirname,name));
@@ -76,7 +76,7 @@ const server=http.createServer(async(req,res)=>{
   try{
     const member=/^series\/([^/]+)\/([0-9]+)\/(.*)$/.exec(key);
     if(member)({bytes,type}=series.world(member[1],member[2],member[3]));
-    else if(/^story\/(?:index\.html|frames\.js|slide-\d+\.png|[a-zA-Z0-9-]+\.gif)?$/.test(key)){
+    else if(/^story\/(?:index\.html|frames\.js|slide-\d+\.(?:png|webp)|[a-zA-Z0-9-]+\.(?:gif|mp4))?$/.test(key)){
       const file=key==='story/'?'story/index.html':key;
       bytes=read(file);type=types[path.extname(file).slice(1)];
     }
@@ -104,7 +104,20 @@ const server=http.createServer(async(req,res)=>{
       bytes=read(assets.get(key));type=types[key.split('.').at(-1)];
     }else throw Error('Unknown file');
   }catch{res.writeHead(404);res.end();return}
-  res.writeHead(200,{'Content-Type':type+(type.startsWith('text/')?'; charset=utf-8':''),
+  // Safari probes videos with a short byte range before starting playback.
+  let status=200;
+  if(type==='video/mp4'){
+    res.setHeader('Accept-Ranges','bytes');
+    const range=/^bytes=(\d+)-(\d*)$/.exec(req.headers.range);
+    if(range&&req.method==='GET'){
+      const start=Number(range[1]),end=range[2]?Math.min(Number(range[2]),bytes.length-1):bytes.length-1;
+      if(start>end){res.writeHead(416,{'Content-Range':'bytes */'+bytes.length});res.end();return}
+      status=206;
+      res.setHeader('Content-Range',`bytes ${start}-${end}/${bytes.length}`);
+      bytes=bytes.subarray(start,end+1);
+    }
+  }
+  res.writeHead(status,{'Content-Type':type+(type.startsWith('text/')?'; charset=utf-8':''),
     'Content-Length':bytes.length,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',
     'Cross-Origin-Opener-Policy':'same-origin','Cross-Origin-Embedder-Policy':'require-corp',
     'Cross-Origin-Resource-Policy':'same-origin'});

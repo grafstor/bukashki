@@ -30,7 +30,7 @@ for(const name of new Set(['LICENSE',...worldAssets.values()])){
 }
 fs.cpSync(path.join(root,'story'),path.join(dest,'story'),{
   recursive:true,
-  filter:f=>path.basename(f)==='story'||/^(index\.html|README\.md|frames\.js|slide-\d+\.png|[a-zA-Z0-9-]+\.gif)$/.test(path.basename(f))
+  filter:f=>path.basename(f)==='story'||/^(index\.html|README\.md|frames\.js|slide-\d+\.(png|webp)|[a-zA-Z0-9-]+\.(gif|mp4))$/.test(path.basename(f))
 });
 fs.writeFileSync(path.join(dest,'.nojekyll'),'');
 fs.writeFileSync(path.join(dest,file),gzipSync(raw,{level:9}));
