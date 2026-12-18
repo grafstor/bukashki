@@ -1,10 +1,8 @@
 # Букашки
 
-[**Открыть мир**](https://grafstor.github.io/bukashki/)
+## [Мир на эпохе 1 000 000](https://grafstor.github.io/bukashki/?epoch=1000000)
 
-## Миллион эпох
-
-К 100 000-й эпохе остались одни хищники. Откуда в финале 1 254 собирателя?
+На 100 000-й эпохе все были хищниками. Откуда в финале 1 254 собирателя?
 
 [Слайды](https://grafstor.github.io/bukashki/story/) · [28 GIF](story/README.md)
 
