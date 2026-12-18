@@ -36,7 +36,7 @@ function worldFile(dir,key,back=''){
     const world=/^(r\d|slot-)/.test(key)?review.frame(dir,key):key==='start'?read('initial.json'):!key||key==='index.html'?snapshot(read):read(key+'.json');
     const live=key===''||key==='index.html'?'<meta id="marathon" name="live" content="1">':'';
     const archive=fs.existsSync(path.join(dir,'history.csv'))&&fs.existsSync(path.join(dir,'job.json'))&&JSON.parse(read('job.json')).controller==='ocean-v6';
-    const tag=back+(archive?'<meta id="review-api" name="review" content="history">':'')+'<meta id="kernel-url" name="application-name" content="Букашки">'+live+
+    const tag=back+(archive?'<meta id="review-api" name="review" content="history">':'')+live+
       '<script id="initial" type="application/json">'+world.toString().replaceAll('<','\\u003c')+'</script>';
     bytes=Buffer.from(project('index.html').toString().replace('</head>',()=>tag+'</head>'));
     type='text/html';

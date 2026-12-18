@@ -82,7 +82,7 @@ const server=http.createServer(async(req,res)=>{
     }
     else if(key==='series'||key==='series/'){bytes=read('web/series.html');type='text/html';}
     else if(['','index.html','500','3000','balance','ecosystem'].includes(key)||climates.has(key)||key.startsWith('world-')){
-      let tag='<meta id="kernel-url" name="application-name" content="Букашки"><meta id="lab-api" name="lab" content="local"><meta id="series-api" name="series" content="">';
+      let tag='<meta id="lab-api" name="lab" content="local"><meta id="series-api" name="series" content="">';
       if(key.startsWith('world-')){
         const snapshot=lab?.snapshot(key.slice(6));
         if(!snapshot)throw Error('Нет снимка');
