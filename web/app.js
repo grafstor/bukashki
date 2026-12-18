@@ -160,9 +160,9 @@ function playback(run) {
   for(const key of ['#new','#settings','#world','#step','#labs'])$(key).disabled=!!skip;
   resetClock();
 }
-function chooseSpeed(n) {
+function chooseSpeed(n,play=true) {
   speed=n; all('[data-speed]').forEach(btn=>btn.classList.toggle('on',+btn.dataset.speed===n));
-  playback(true);
+  playback(play);
 }
 $('#play').onclick=()=>playback(!running);
 $('#step').onclick=()=>{playback(false);if(observing)localMotion=true;w.run(EPOCH);panel();};
@@ -1741,8 +1741,16 @@ function changeWorld(next,resume) {
   filter(-1);types(false);
   $('#seed').textContent=w.seed;
   period=w.climate?Life.YEAR:30;$('#range span').textContent=period+(w.climate?' эпохи':' эпох');
-  tab('overview');document.body.classList.remove('side');chooseSpeed(1);playback(resume);
-  focusSurvivor();
+  tab('overview');document.body.classList.remove('side');
+  startView(resume);
+}
+function startView(autoplay){
+  if(autoplay&&w.climate&&w.seed==='Прилив'&&w.scale===8&&w.bugs.length>1){
+    // The shallow bay between the reefs in the million-epoch world.
+    scene.focus({x:8042.5,y:2766.5});
+  }else focusSurvivor();
+  if(autoplay&&w.bugs.length>1)scene.zoom=.9128;
+  chooseSpeed(1,autoplay);
   panel();
 }
 function focusSurvivor(){
@@ -1796,7 +1804,7 @@ function settings(fresh){
     '<div id="ocean-settings" '+(!fresh&&!w.ocean?'hidden':'')+'>'+
     '<label class="switch">День и ночь · 36 эпох<input type="checkbox" name="dayCycle" '+(cfg.dayCycle!==false?'checked':'')+'></label>'+
     '<label class="switch">Течения<input type="checkbox" name="currents" '+(cfg.currents!==false?'checked':'')+'></label></div>'+
-    (fresh?'<p>Старт с эпохи 0 на паузе. Одинаковые ключ и настройки воспроизводят стартовые условия. Текущий мир будет заменён. Можно сохранить его через меню мира.</p>':
+    (fresh?'<p>Симуляция начнётся с эпохи 0 на скорости 1×. Одинаковые ключ и настройки воспроизводят стартовые условия. Текущий мир будет заменён. Можно сохранить его через меню мира.</p>':
       '<button class="link" id="defaults" type="button">Вернуть стандартные значения</button>')+
     '<button class="primary">'+(fresh?'Создать мир':'Применить')+'</button></form>');
   const form=$('dialog form');
@@ -1844,7 +1852,7 @@ function settings(fresh){
     for(const k of Object.keys(fields))settings[k]=Number(form.elements[k].value);
     const climate=fresh?form.elements.controller.value==='ocean-v6':w.climate||form.elements.climate?.checked;
     if(climate)settings.reproduction=form.elements.reproduction.value;
-    if(fresh)changeWorld(new World(form.elements.seed.value.trim()||'Прилив',{...settings,scale:+form.elements.scale.value,ocean,climate,ecology:climate||form.elements.controller.value==='ocean-v5',balanced:form.elements.controller.value!=='ocean-v3',neural:form.elements.controller.value!=='classic'},+form.elements.count.value),false);
+    if(fresh)changeWorld(new World(form.elements.seed.value.trim()||'Прилив',{...settings,scale:+form.elements.scale.value,ocean,climate,ecology:climate||form.elements.controller.value==='ocean-v5',balanced:form.elements.controller.value!=='ocean-v3',neural:form.elements.controller.value!=='classic'},+form.elements.count.value),true);
     else if(form.elements.adapt?.checked||form.elements.climate?.checked){
       let next=climate?Life.climatize(w):Life.adapt(w);
       if(+form.elements.scale?.value>w.scale)next=next.expand(+form.elements.scale.value);
@@ -1977,8 +1985,9 @@ if(initial&&w.seed==='Лагуна'&&startEpoch===104){
   scene.x=905;scene.y=470;
   scene.zoom=clamp(Math.min(scene.w/555,scene.h/386),1.1,2.4);
 }
-focusSurvivor();
-playback(false);panel();requestAnimationFrame(frame);
+// Embedded history and run snapshots must stay at the recorded tick.
+startView(!initial&&!observing);
+requestAnimationFrame(frame);
 if($('#review-api')){
   const link=document.createElement('a');
   link.id='to-history';link.className='secondary';
