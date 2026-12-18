@@ -1,4 +1,4 @@
-(function(){
+(async function(){
 'use strict';
 const $=q=>document.querySelector(q), all=q=>[...document.querySelectorAll(q)];
 const {World,EPOCH,TAU,DEFAULTS,TYPES,clamp,build}=Life;
@@ -41,12 +41,38 @@ const dot=i=>'<span class="dot" style="--color:'+COLORS[i]+'"></span>';
 const SLOT='bukashki-world-v1';
 const habitat=$('#habitat'), dialog=$('dialog'), base=$('.dialog-body');
 const initial=$('#initial');
+const featured=$('meta[name="world-snapshot"]');
 const observing=window.frameElement?.id==='run-view'&&!!$('#series-api');
 let localMotion=false;
 if(observing)document.body.classList.add('observing');
-let w=initial?World.restore(JSON.parse((observing&&window.frameElement.replaySnapshot)||initial.textContent)):
-  location.hash==='#giant'?new World('Прилив',{scale:8,ocean:true},2688):
-  new World('Прилив',{scale:8,climate:true});
+let w;
+if(initial)w=World.restore(JSON.parse((observing&&window.frameElement.replaySnapshot)||initial.textContent));
+else if(location.hash==='#giant')w=new World('Прилив',{scale:8,ocean:true},2688);
+else if(featured&&new URLSearchParams(location.search).get('epoch')!=='0'){
+  const epoch=Number(featured.dataset.epoch);
+  const cover=document.createElement('section');
+  cover.id='world-loading';
+  cover.setAttribute('role','status');
+  cover.innerHTML='<img src="web/logo.svg" width="48" height="48" alt=""><strong>Открываем мир</strong><span>Эпоха '+fmt(epoch)+'</span>';
+  document.body.append(cover);
+  try{
+    const response=await fetch(featured.content,{signal:AbortSignal.timeout(60000)});
+    if(!response.ok)throw Error('HTTP '+response.status);
+    const bytes=new Uint8Array(await response.arrayBuffer());
+    // Some hosts already decode the file using Content-Encoding: gzip.
+    const data=bytes[0]===31&&bytes[1]===139?
+      new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')):bytes;
+    w=World.restore(await new Response(data).json());
+    if(w.epoch!==epoch)throw Error('Неверная эпоха');
+    cover.remove();
+  }catch(error){
+    console.error('Не удалось открыть снимок',error);
+    cover.querySelector('strong').textContent='Не удалось открыть мир';
+    cover.querySelector('span').innerHTML='<button class="primary">Повторить</button> <a href="?epoch=0">Начать с нуля</a>';
+    cover.querySelector('button').onclick=()=>location.reload();
+    return;
+  }
+}else w=new World('Прилив',{scale:8,climate:true});
 if(observing)window.frameElement.replaySnapshot=null;
 const startEpoch=w.epoch;
 const scene=new Scene(habitat,w);

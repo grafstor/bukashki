@@ -7,6 +7,10 @@
   color: var(--fg); background: var(--bg); font-variant-numeric: tabular-nums;
 }
 * {box-sizing:border-box}
+#world-loading {position:fixed;inset:0;z-index:1000;background:var(--bg);display:grid;place-content:center;justify-items:center;gap:12px}
+#world-loading strong {font-size:22px}
+#world-loading span {color:var(--sub)}
+#world-loading a {color:var(--mint);margin-left:12px}
 body,h2,h3,p {margin:0}
 body {height:100vh; height:100dvh; overflow:hidden}
 body, button { -webkit-font-smoothing:antialiased }
