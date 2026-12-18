@@ -7,6 +7,23 @@ const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-8, a+' ≠ '+b);
 const fresh=(cfg={},count)=>new World('Прилив',{climate:true,...cfg},count);
 const clone=w=>World.restore(structuredClone(w.snapshot()));
 
+test('При запасе еды выше 100% нет пустых ячеек в списках планктона',()=>{
+  const before=require('../kernel/engine-v6-power.js');
+  const normal=fresh({food:100},36);
+  const budget=mineralBudget(normal);
+  for(const food of [101,150,200]){
+    const w=fresh({food},36),stock=mineralBudget(w);
+    close(stock.total-stock.animals,(budget.total-budget.animals)*food/100);
+    for(const p of w.patches)for(const item of p.items)assert.ok(item&&Number.isFinite(item.x));
+    const saved=World.restore(JSON.parse(JSON.stringify(w.snapshot())));
+    assert.equal(JSON.stringify(saved.run(EPOCH).snapshot()),JSON.stringify(w.run(EPOCH).snapshot()));
+  }
+  for(const cfg of [{food:18},{food:100},{food:18,highPower:true}]){
+    const old=new before.World('Прилив',{climate:true,...cfg},36);
+    assert.equal(JSON.stringify(fresh(cfg,36).run(EPOCH).snapshot()),JSON.stringify(old.run(EPOCH).snapshot()));
+  }
+});
+
 test('Запас среды зависит от ресурсов. Листьев нет у основателей и потомков',()=>{
   const a=fresh({food:18},36),b=fresh({food:100},36);
   const m=mineralBudget(a),n=mineralBudget(b);

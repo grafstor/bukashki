@@ -12,8 +12,9 @@ const engine=require.resolve('../kernel/engine.js');
 // worlds still in its queue. A new series always uses the current engine.
 const fixed=path.join(__dirname,'../kernel/engine-v6-fixed.js');
 const cycleEngine=path.join(__dirname,'../kernel/v6-cycle/engine.js');
+const powerEngine=path.join(__dirname,'../kernel/engine-v6-power.js');
 function compatible(version){
-  return version===hash(engine)||version===hash(fixed)||version===hash(cycleEngine);
+  return version===hash(engine)||version===hash(fixed)||version===hash(cycleEngine)||version===hash(powerEngine);
 }
 const read=f=>JSON.parse(fs.readFileSync(f,'utf8'));
 const idOf=i=>String(i+1).padStart(2,'0');
@@ -88,6 +89,7 @@ function execute(root,data,{signal,checkSpace}={}){
     const flags=['--dir',dir];
     if(data.engine===hash(fixed))flags.push('--fixed-v6');
     if(data.engine===hash(cycleEngine))flags.push('--cycle-v6');
+    if(data.engine===hash(powerEngine))flags.push('--power-v6');
     const native=data.roaming&&require('../kernel/runtime.cjs').nativeRuntime(true);
     if(native)flags.push('--v6-native');
     if(!fs.existsSync(cp)){

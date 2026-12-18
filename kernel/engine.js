@@ -1780,7 +1780,8 @@ class World {
         const richness=this.settings.food/100;
         // Initial plankton and spores are drawn from the same regional supply.
         p.stock=richness*(13+5*p.supply);
-        p.items.length=Math.min(Math.floor(p.stock),Math.floor(p.items.length*richness*(this.highPower?.5:1)+(i*.61803398875%1)));
+        // Thinning can only remove existing pellets. Extra minerals stay in stock.
+        p.items.length=Math.min(p.items.length,Math.floor(p.stock),Math.floor(p.items.length*richness*(this.highPower?.5:1)+(i*.61803398875%1)));
         p.stock-=p.items.length;
         p.detritus=0;
         p.algae=p.zone===3||p.zone===0?Math.min(p.stock,.05+.85*(i*.754877666%1)):0;

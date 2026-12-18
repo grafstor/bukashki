@@ -5,6 +5,7 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),assert=require('node:assert/strict');
 const {values:args}=require('node:util').parseArgs({options:{
   dir:{type:'string'},load:{type:'string'},until:{type:'string'},threads:{type:'string'},
+  'power-v6':{type:'boolean'},
   fresh:{type:'boolean'},seed:{type:'string'},scale:{type:'string'},food:{type:'string'},'pause-at':{type:'string'},'fixed-v6':{type:'boolean'},'cycle-v6':{type:'boolean'},'high-power':{type:'boolean'},'v6-native':{type:'boolean'},'single-world':{type:'boolean'}
 }});
 const dir=path.resolve(args.dir),file=name=>path.join(dir,name);
@@ -45,9 +46,11 @@ async function main(){
     const pinned=meta?.versions?.['engine.js']==='9926f8ac3ab9cdc94e41796667a301fc15ec22239826d9f22fa4b09da389558f';
     // A paused cycle world keeps all three original digests on resume.
     const oldCycle=args['cycle-v6']||meta?.versions?.['engine.js']==='ccc687c0bbcdf759fbb5102778bac68a29264e1598b508a74bfbbf13f9f6460a';
+    const oldPower=args['power-v6']||meta?.versions?.['engine.js']==='7809c97f6da23aef060619f66299cdcea8ff26548ddacec3a7c24b59013640a8';
+    const engine=oldPower?'kernel/engine-v6-power.js':'kernel/engine.js';
     assert.ok(!args['high-power']||(args.fresh&&!args['fixed-v6']&&!oldCycle));
     // Keep the original manifest keys so existing checkpoints still validate.
-    const files=climate?{'engine.js':args['fixed-v6']?'kernel/engine-v6-fixed.js':oldCycle?'kernel/v6-cycle/engine.js':'kernel/engine.js'}:{'engine.js':pinned?'kernel/engine-v4.js':'kernel/engine.js',
+    const files=climate?{'engine.js':args['fixed-v6']?'kernel/engine-v6-fixed.js':oldCycle?'kernel/v6-cycle/engine.js':engine}:{'engine.js':pinned?'kernel/engine-v4.js':engine,
       'kernel/bridge.js':pinned?'kernel/bridge-v4.js':'kernel/bridge.js','kernel/ocean.node':'kernel/ocean.node'};
     // A resumed world keeps the backend recorded at creation, including
     // older jobs whose manifest only contains the JS reference engine.

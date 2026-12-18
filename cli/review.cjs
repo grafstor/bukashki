@@ -34,7 +34,8 @@ function manifest(dir){
   if(cp.done||!frames.has(cp.tick))add(cp.tick,'last',cp.done?'final':'last');
   return {seed:job.seed,scale:job.scale,state:status.state,done:cp.done,tick:cp.tick,
     cycle:job.cycle===true,highPower:job.highPower===true,
-    compatible:[engine(),legacyShoals,firstBalance,sharedGut,hash(read(__dirname,'../kernel/v6-cycle/engine.js'))].includes(job.versions['engine.js']),frames:[...frames.values()].sort((a,b)=>a.tick-b.tick)};
+    compatible:[engine(),legacyShoals,firstBalance,sharedGut,hash(read(__dirname,'../kernel/v6-cycle/engine.js')),
+      hash(read(__dirname,'../kernel/engine-v6-power.js'))].includes(job.versions['engine.js']),frames:[...frames.values()].sort((a,b)=>a.tick-b.tick)};
 }
 function frame(dir,key){
   if(key==='start')return read(dir,'initial.json');
